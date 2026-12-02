@@ -33,3 +33,6 @@ exclude:
   - scripts/
   - __pycache__/
   - .gitignore
+  # ── فاضل بلي : اداةُ السجلِّ ودليلُ القائمِ عليه ⛔ لا للزائر ──
+  - play/tools/add_app.py
+  - play/README.md
