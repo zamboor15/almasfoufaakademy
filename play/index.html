@@ -31,7 +31,7 @@
 
     <header class="play-hero">
         <h2><i class="fas fa-store"></i> فاضل بلي</h2>
-        <p>متجر تطبيقات أندرويد. كل تطبيق فيه مسجّل بتوقيع صاحبه، فلا يستطيع أحد أن يرفع نسخة مزوّرة باسمه.</p>
+        <p>متجر تطبيقات أندرويد والويب. كل تطبيق أندرويد فيه مسجّل بتوقيع صاحبه، فلا يستطيع أحد أن يرفع نسخة مزوّرة باسمه.</p>
         <div class="play-links">
             <a class="btn btn-gold" href="publish.html"><i class="fas fa-upload"></i> انشر تطبيقك عندنا</a>
         </div>
@@ -86,6 +86,7 @@
 
     function detail(a) {
         const v = a.version;
+        const web = a.kind === 'web';
         view.innerHTML = `
             <div class="detail">
                 <button class="back" id="back"><i class="fas fa-arrow-right"></i> كل التطبيقات</button>
@@ -97,21 +98,25 @@
                     <li>الإصدار<b>${esc(v.name)}</b></li>
                     <li>تاريخه<b>${date(v.date)}</b></li>
                     <li>الحجم<b>${size(v.size)}</b></li>
-                    <li>يعمل على<b>${android(a.minAndroidApi)}</b></li>
+                    <li>يعمل على<b>${web ? 'أي متصفح حديث' : android(a.minAndroidApi)}</b></li>
                 </ul>
-                <a class="btn btn-main" href="${esc(v.file)}" download><i class="fab fa-android"></i> تنزيل التطبيق</a>
+                ${web
+                    ? `<a class="btn btn-main" href="${esc(v.file)}" target="_blank" rel="noopener"><i class="fas fa-globe"></i> افتح التطبيق وثبّته</a>`
+                    : `<a class="btn btn-main" href="${esc(v.file)}" download><i class="fab fa-android"></i> تنزيل التطبيق</a>`}
                 ${v.notes ? `<div class="box box-note"><b>ما الجديد:</b> ${esc(v.notes)}</div>` : ''}
                 <div class="box box-trust">
                     <b><i class="fas fa-shield-halved"></i> موثوقية الملف</b><br>
-                    هذا التطبيق مقفل على مفتاح توقيع صاحبه، والمتجر يرفض أي تحديث لا يحمل المفتاح نفسه.
-                    وهذه بصمة الملف، فإن اختلفت بصمة ما نزّلته عنها فالملف ليس من هنا:
+                    ${web
+                        ? 'هذا تطبيق ويب يُفتح من موقعنا مباشرة، والمتجر لا يقبل له إصدارا رقمه لا يزيد على الموجود. وهذه بصمة صفحته في هذا الإصدار:'
+                        : 'هذا التطبيق مقفل على مفتاح توقيع صاحبه، والمتجر يرفض أي تحديث لا يحمل المفتاح نفسه. وهذه بصمة الملف، فإن اختلفت بصمة ما نزّلته عنها فالملف ليس من هنا:'}
                     <span class="hash">${esc(v.sha256)}</span>
                 </div>
                 ${a.history.length ? `<div class="box box-note"><b>الإصدارات السابقة</b><ul class="hist">${a.history.map(h =>
                     `<li>${esc(h.name)} — ${date(h.date)}${h.notes ? ' — ' + esc(h.notes) : ''}</li>`).join('')}</ul></div>` : ''}
                 <div class="box box-note">
-                    <i class="fas fa-circle-info"></i> أول مرة فقط: يطلب أندرويد السماح بالتثبيت من خارج غوغل بلاي.
-                    اضغط «الإعدادات» في الرسالة التي تظهر، ثم فعّل «السماح من هذا المصدر».
+                    <i class="fas fa-circle-info"></i> ${web
+                        ? 'للتثبيت: افتح التطبيق، ثم اختر من قائمة المتصفح «تثبيت التطبيق» أو «الإضافة إلى الشاشة الرئيسية»، فيعمل بعدها كأي تطبيق على جهازك، حاسوبا كان أو هاتفا.'
+                        : 'أول مرة فقط: يطلب أندرويد السماح بالتثبيت من خارج غوغل بلاي. اضغط «الإعدادات» في الرسالة التي تظهر، ثم فعّل «السماح من هذا المصدر».'}
                 </div>
             </div>`;
         document.getElementById('back').onclick = () => { location.hash = ''; };

@@ -14,6 +14,11 @@
   5. تستخرج الأيقونة وتكتب السجل play/catalog.json.
 
 تحتاج مرة واحدة:  pip install androguard
+
+تطبيق الويب (صفحة .html تُثبَّت من المتصفح) يُسجَّل بالأداة نفسها:
+    python play/tools/add_app.py downloads/تطبيق.html --id com.x.y --version 2.1.0
+        --name اسم --developer ناشر --category فئة --desc وصف --icon downloads/icon-192.png
+  لا توقيع له، فقفله رقم الإصدار وحده، والرقم يُشتق من الإصدار (2.1.0 ⟸ 20100).
 """
 import argparse, hashlib, json, shutil, sys, datetime
 from pathlib import Path
@@ -52,6 +57,24 @@ def read_apk(path):
     }
 
 
+def read_web(path, o):
+    if not (o.id and o.version and o.name):
+        sys.exit("✖ تطبيق ويب: اذكر --id و --version و --name")
+    parts = [int(x) for x in o.version.split(".")] + [0, 0]
+    icon = None
+    if o.icon:
+        icon = Path(o.icon).resolve().read_bytes()
+    return {
+        "package": o.id,
+        "versionCode": parts[0] * 10000 + parts[1] * 100 + parts[2],
+        "versionName": o.version,
+        "label": o.name,
+        "minSdk": None,
+        "signer": [],
+        "icon": icon,
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("apk")
@@ -61,10 +84,19 @@ def main():
     ap.add_argument("--desc")
     ap.add_argument("--notes", default="")
     ap.add_argument("--date", default=datetime.date.today().isoformat())
+    ap.add_argument("--id", help="لتطبيق الويب: معرّفه")
+    ap.add_argument("--version", help="لتطبيق الويب: رقم إصداره مثل 2.1.0")
+    ap.add_argument("--icon", help="لتطبيق الويب: صورة أيقونته png")
     o = ap.parse_args()
 
     src = Path(o.apk).resolve()
-    info = read_apk(src)
+    web = src.suffix.lower() == ".html"
+    if web:
+        try:
+            src.relative_to(SITE)
+        except ValueError:
+            sys.exit("✖ تطبيق الويب يُنشر من داخل الموقع: ضع صفحته فيه أولا.")
+    info = read_web(src, o) if web else read_apk(src)
     data = src.read_bytes()
     sha = hashlib.sha256(data).hexdigest()
 
@@ -93,6 +125,8 @@ def main():
             sys.exit("✖ تطبيق جديد: اذكر الناشر بـ --developer")
         app = {"id": info["package"], "signer": info["signer"], "history": []}
         cat["apps"].append(app)
+    if web:
+        app["kind"] = "web"
 
     for key, val in (("name", o.name), ("developer", o.developer),
                      ("category", o.category), ("desc", o.desc)):
@@ -101,9 +135,10 @@ def main():
     app.setdefault("name", info["label"])
     app.setdefault("category", "أدوات")
     app.setdefault("desc", "")
-    order = ("id", "name", "developer", "category", "desc", "icon", "minAndroidApi",
+    order = ("id", "kind", "name", "developer", "category", "desc", "icon", "minAndroidApi",
              "signer", "version", "history")
-    app["minAndroidApi"] = info["minSdk"]
+    if info["minSdk"] is not None:
+        app["minAndroidApi"] = info["minSdk"]
     app["version"] = {
         "name": info["versionName"], "code": info["versionCode"],
         "date": o.date, "notes": o.notes,
@@ -118,7 +153,8 @@ def main():
     app.clear(); app.update(tidy)
 
     cat["updated"] = max(cat.get("updated") or "", o.date)
-    CATALOG.write_text(json.dumps(cat, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    CATALOG.write_text(json.dumps(cat, ensure_ascii=False, indent=2) + "\n",
+                       encoding="utf-8", newline="\n")
     print(f"✔ {app['name']} — الإصدار {info['versionName']} ({info['versionCode']}) سُجِّل في المتجر.")
 
 
