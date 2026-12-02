@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="فاضل بلي — متجر تطبيقات أندرويد من اكاديمية المصفوفة للذكاء الاصطناعي: تطبيقات موثّقة التوقيع، تُنزَّل مباشرة وبلا رسوم.">
-    <title>فاضل بلي — متجر التطبيقات</title>
+    <meta name="description" content="متجر التطبيقات والالعاب من اكاديمية المصفوفة للذكاء الاصطناعي: تطبيقات أندرويد موثّقة التوقيع وتطبيقات ويب تعمل في المتصفح.">
+    <title>متجر التطبيقات والالعاب — اكاديمية المصفوفة</title>
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/responsive.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="play.css">
     <link rel="canonical" href="https://almasfoufaakademy.com/play/">
-    <meta property="og:title" content="فاضل بلي — متجر التطبيقات">
+    <meta property="og:title" content="متجر التطبيقات والالعاب — اكاديمية المصفوفة">
     <meta property="og:url" content="https://almasfoufaakademy.com/play/">
     <meta property="og:locale" content="ar_IQ">
 </head>
@@ -20,8 +20,7 @@
             <div class="nav-brand"><h1>اكاديمية المصفوفة للذكاء الاصطناعي</h1></div>
             <div class="nav-menu" id="navMenu">
                 <a href="../">الرئيسية</a>
-                <a href="../pages/apps.html">التطبيقات</a>
-                <a href="index.html" class="active">فاضل بلي</a>
+                <a href="index.html" class="active">متجر التطبيقات والالعاب</a>
                 <a href="publish.html">انشر عندنا</a>
                 <a href="../pages/contact.html">اتصل بنا</a>
             </div>
@@ -30,7 +29,7 @@
     </nav>
 
     <header class="play-hero">
-        <h2><i class="fas fa-store"></i> فاضل بلي</h2>
+        <h2><i class="fas fa-store"></i> متجر التطبيقات والالعاب</h2>
         <p>متجر تطبيقات أندرويد والويب. كل تطبيق أندرويد فيه مسجّل بتوقيع صاحبه، فلا يستطيع أحد أن يرفع نسخة مزوّرة باسمه.</p>
         <div class="play-links">
             <a class="btn btn-gold" href="publish.html"><i class="fas fa-upload"></i> انشر تطبيقك عندنا</a>
@@ -44,7 +43,7 @@
     <footer class="footer">
         <div class="container">
             <div class="footer-bottom">
-                <p>&copy; 2026 اكاديمية المصفوفة للذكاء الاصطناعي — فاضل بلي</p>
+                <p>&copy; 2026 اكاديمية المصفوفة للذكاء الاصطناعي — متجر التطبيقات والالعاب</p>
             </div>
         </div>
     </footer>
@@ -58,6 +57,7 @@
     const size = b => (b / 1048576).toFixed(1).replace('.', ',') + ' م.ب';
     const date = d => { const [y, m, day] = (d || '').split('-').map(Number); return y ? `${day} ${MONTHS[m - 1]} ${y}` : ''; };
     const android = api => { const k = Object.keys(ANDROID).map(Number).filter(x => x <= api).pop(); return k ? `أندرويد ${ANDROID[k]} فأحدث` : '—'; };
+    const linkIcon = l => /\.zip$/.test(l.file) ? 'download' : l.download ? 'download' : /ai\.html|_AI/.test(l.file) ? 'comments' : 'arrow-up-right-from-square';
     const icon = a => a.icon ? `<img class="icon" src="${esc(a.icon)}" alt="">` : `<span class="icon"><i class="fas fa-cube"></i></span>`;
 
     let apps = [], cat = 'الكل', q = '';
@@ -76,7 +76,7 @@
                     ${icon(a)}
                     <span><span class="t">${esc(a.name)}</span>
                     <small>${esc(a.developer)}</small>
-                    <small>${esc(a.category)} · ${size(a.version.size)}</small></span>
+                    <small>${esc(a.category)} · ${a.version.size ? size(a.version.size) : 'يعمل في المتصفح'}</small></span>
                 </button>`).join('')}</div>` : '<p class="empty">لا يوجد تطبيق بهذا الوصف.</p>'}`;
         const box = document.getElementById('q');
         box.oninput = () => { q = box.value.trim(); list(); const b = document.getElementById('q'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); };
@@ -97,25 +97,25 @@
                 <ul class="facts">
                     <li>الإصدار<b>${esc(v.name)}</b></li>
                     <li>تاريخه<b>${date(v.date)}</b></li>
-                    <li>الحجم<b>${size(v.size)}</b></li>
+                    ${v.size ? `<li>الحجم<b>${size(v.size)}</b></li>` : ''}
                     <li>يعمل على<b>${web ? 'أي متصفح حديث' : android(a.minAndroidApi)}</b></li>
                 </ul>
                 ${web
                     ? `<a class="btn btn-main" href="${esc(v.file)}" target="_blank" rel="noopener"><i class="fas fa-globe"></i> افتح التطبيق وثبّته</a>`
                     : `<a class="btn btn-main" href="${esc(v.file)}" download><i class="fab fa-android"></i> تنزيل التطبيق</a>`}
+                ${(a.links || []).map(l => `<a class="btn btn-soft" href="${esc(l.file)}"${l.download ? ' download' : ''}><i class="fas fa-${linkIcon(l)}"></i> ${esc(l.label)}</a>`).join(' ')}
                 ${v.notes ? `<div class="box box-note"><b>ما الجديد:</b> ${esc(v.notes)}</div>` : ''}
                 <div class="box box-trust">
-                    <b><i class="fas fa-shield-halved"></i> موثوقية الملف</b><br>
+                    <b><i class="fas fa-shield-halved"></i> موثوقية ${web ? 'التطبيق' : 'الملف'}</b><br>
                     ${web
-                        ? 'هذا تطبيق ويب يُفتح من موقعنا مباشرة، والمتجر لا يقبل له إصدارا رقمه لا يزيد على الموجود. وهذه بصمة صفحته في هذا الإصدار:'
-                        : 'هذا التطبيق مقفل على مفتاح توقيع صاحبه، والمتجر يرفض أي تحديث لا يحمل المفتاح نفسه. وهذه بصمة الملف، فإن اختلفت بصمة ما نزّلته عنها فالملف ليس من هنا:'}
-                    <span class="hash">${esc(v.sha256)}</span>
+                        ? 'هذا تطبيق ويب يُفتح من موقعنا مباشرة، فما تراه هو آخر إصدار منه دائما، ولا ملف يُنقل إليك من مصدر آخر.'
+                        : `هذا التطبيق مقفل على مفتاح توقيع صاحبه، والمتجر يرفض أي تحديث لا يحمل المفتاح نفسه. وهذه بصمة الملف، فإن اختلفت بصمة ما نزّلته عنها فالملف ليس من هنا: <span class="hash">${esc(v.sha256)}</span>`}
                 </div>
                 ${a.history.length ? `<div class="box box-note"><b>الإصدارات السابقة</b><ul class="hist">${a.history.map(h =>
                     `<li>${esc(h.name)} — ${date(h.date)}${h.notes ? ' — ' + esc(h.notes) : ''}</li>`).join('')}</ul></div>` : ''}
                 <div class="box box-note">
                     <i class="fas fa-circle-info"></i> ${web
-                        ? 'للتثبيت: افتح التطبيق، ثم اختر من قائمة المتصفح «تثبيت التطبيق» أو «الإضافة إلى الشاشة الرئيسية»، فيعمل بعدها كأي تطبيق على جهازك، حاسوبا كان أو هاتفا.'
+                        ? 'يعمل في المتصفح بلا تنصيب. وإن أردته على جهازك فاختر من قائمة المتصفح «تثبيت التطبيق» أو «الإضافة إلى الشاشة الرئيسية»، فيفتح بعدها كأي تطبيق، حاسوبا كان الجهاز أو هاتفا.'
                         : 'أول مرة فقط: يطلب أندرويد السماح بالتثبيت من خارج غوغل بلاي. اضغط «الإعدادات» في الرسالة التي تظهر، ثم فعّل «السماح من هذا المصدر».'}
                 </div>
             </div>`;

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-فاضل بلي — أداة إضافة تطبيق أو تحديثه في سجل المتجر.
+متجر التطبيقات والالعاب — أداة إضافة تطبيق أو تحديثه في سجل المتجر.
 
 الاستعمال (من مجلد الموقع):
     python play/tools/add_app.py <ملف.apk> [--name اسم] [--developer ناشر]
@@ -75,20 +75,86 @@ def read_web(path, o):
     }
 
 
+def links_of(o):
+    """--link «التسمية=المسار» يُفتح · و--download «التسمية=المسار» يُنزَّل."""
+    out = []
+    for raw, dl in [(x, False) for x in o.link] + [(x, True) for x in o.download]:
+        if "=" not in raw:
+            sys.exit(f"✖ الرابط «{raw}» يُكتب هكذا: التسمية=المسار")
+        label, path = raw.split("=", 1)
+        path = path.strip()
+        if not path.startswith(("http://", "https://")):
+            target = path.split("#")[0]
+            if not (SITE / target).exists():
+                sys.exit(f"✖ الرابط «{label}»: الملف {target} ليس في الموقع.")
+            path = "/" + path.lstrip("/")
+        item = {"label": label.strip(), "file": path}
+        if dl:
+            item["download"] = True
+        out.append(item)
+    return out
+
+
+def save(cat, date):
+    cat["updated"] = max(cat.get("updated") or "", date)
+    CATALOG.write_text(json.dumps(cat, ensure_ascii=False, indent=2) + "\n",
+                       encoding="utf-8", newline="\n")
+
+
+ORDER = ("id", "kind", "name", "developer", "category", "desc", "icon", "minAndroidApi",
+         "signer", "version", "links", "history")
+
+
+def tidy(app):
+    t = {k: app[k] for k in ORDER if k in app}
+    app.clear(); app.update(t)
+
+
+def set_icon(app, package, data, suffix):
+    icon = PLAY / "icons" / f"{package}{suffix}"
+    icon.parent.mkdir(exist_ok=True)
+    icon.write_bytes(data)
+    app["icon"] = "icons/" + icon.name
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("apk")
+    ap.add_argument("apk", nargs="?")
     ap.add_argument("--name")
     ap.add_argument("--developer")
     ap.add_argument("--category")
     ap.add_argument("--desc")
     ap.add_argument("--notes", default="")
     ap.add_argument("--date", default=datetime.date.today().isoformat())
-    ap.add_argument("--id", help="لتطبيق الويب: معرّفه")
+    ap.add_argument("--id", help="لتطبيق الويب ولـ--meta: معرّفه")
     ap.add_argument("--version", help="لتطبيق الويب: رقم إصداره مثل 2.1.0")
-    ap.add_argument("--icon", help="لتطبيق الويب: صورة أيقونته png")
+    ap.add_argument("--icon", help="لتطبيق الويب: صورة أيقونته")
+    ap.add_argument("--link", action="append", default=[], help="رابط يُفتح: التسمية=المسار")
+    ap.add_argument("--download", action="append", default=[], help="رابط يُنزَّل: التسمية=المسار")
+    ap.add_argument("--meta", action="store_true",
+                    help="يحدّث الاسم والوصف والفئة والروابط لتطبيق موجود بلا إصدار جديد")
     o = ap.parse_args()
 
+    cat = json.loads(CATALOG.read_text(encoding="utf-8"))
+
+    # ── تحديث الوصف وحده : لا يمسّ الإصدار ولا التوقيع ──
+    if o.meta:
+        app = next((x for x in cat["apps"] if x["id"] == o.id), None)
+        if not app:
+            sys.exit(f"✖ لا تطبيق بالمعرّف {o.id}")
+        for key, val in (("name", o.name), ("developer", o.developer),
+                         ("category", o.category), ("desc", o.desc)):
+            if val:
+                app[key] = val
+        if o.link or o.download:
+            app["links"] = links_of(o)
+        tidy(app)
+        save(cat, o.date)
+        print(f"✔ {app['name']} — حُدِّث وصفه في المتجر.")
+        return
+
+    if not o.apk:
+        sys.exit("✖ اذكر ملف التطبيق، أو --meta مع --id")
     src = Path(o.apk).resolve()
     web = src.suffix.lower() == ".html"
     if web:
@@ -98,7 +164,6 @@ def main():
             sys.exit("✖ تطبيق الويب يُنشر من داخل الموقع: ضع صفحته فيه أولا.")
     info = read_web(src, o) if web else read_apk(src)
     data = src.read_bytes()
-    sha = hashlib.sha256(data).hexdigest()
 
     # الملف داخل الموقع يُشار إليه في مكانه، والخارجي يُنسخ إلى play/apks
     try:
@@ -109,7 +174,6 @@ def main():
         shutil.copyfile(src, dest)
         rel = dest.relative_to(SITE)
 
-    cat = json.loads(CATALOG.read_text(encoding="utf-8"))
     app = next((x for x in cat["apps"] if x["id"] == info["package"]), None)
 
     if app:
@@ -135,26 +199,23 @@ def main():
     app.setdefault("name", info["label"])
     app.setdefault("category", "أدوات")
     app.setdefault("desc", "")
-    order = ("id", "kind", "name", "developer", "category", "desc", "icon", "minAndroidApi",
-             "signer", "version", "history")
     if info["minSdk"] is not None:
         app["minAndroidApi"] = info["minSdk"]
     app["version"] = {
         "name": info["versionName"], "code": info["versionCode"],
-        "date": o.date, "notes": o.notes,
-        "file": "/" + rel.as_posix(), "size": len(data), "sha256": sha,
+        "date": o.date, "notes": o.notes, "file": "/" + rel.as_posix(),
     }
+    # تطبيق الويب صفحة حيّة تتبدّل ⟸ لا حجم ولا بصمة تُثبَّت له
+    if not web:
+        app["version"]["size"] = len(data)
+        app["version"]["sha256"] = hashlib.sha256(data).hexdigest()
+    if o.link or o.download:
+        app["links"] = links_of(o)
     if info["icon"]:
-        icon = PLAY / "icons" / f"{info['package']}.png"
-        icon.parent.mkdir(exist_ok=True)
-        icon.write_bytes(info["icon"])
-        app["icon"] = "icons/" + icon.name
-    tidy = {k: app[k] for k in order if k in app}
-    app.clear(); app.update(tidy)
-
-    cat["updated"] = max(cat.get("updated") or "", o.date)
-    CATALOG.write_text(json.dumps(cat, ensure_ascii=False, indent=2) + "\n",
-                       encoding="utf-8", newline="\n")
+        suffix = Path(o.icon).suffix.lower() if (web and o.icon) else ".png"
+        set_icon(app, info["package"], info["icon"], suffix)
+    tidy(app)
+    save(cat, o.date)
     print(f"✔ {app['name']} — الإصدار {info['versionName']} ({info['versionCode']}) سُجِّل في المتجر.")
 
 
