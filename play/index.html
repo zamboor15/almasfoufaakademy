@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="فاضل بلي — متجر تطبيقات أندرويد من اكاديمية المصفوفة للذكاء الاصطناعي: تطبيقات موثّقة التوقيع، تُنزَّل مباشرة وبلا رسوم.">
+    <title>فاضل بلي — متجر التطبيقات</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/responsive.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="play.css">
+    <link rel="canonical" href="https://almasfoufaakademy.com/play/">
+    <meta property="og:title" content="فاضل بلي — متجر التطبيقات">
+    <meta property="og:url" content="https://almasfoufaakademy.com/play/">
+    <meta property="og:locale" content="ar_IQ">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand"><h1>اكاديمية المصفوفة للذكاء الاصطناعي</h1></div>
+            <div class="nav-menu" id="navMenu">
+                <a href="../">الرئيسية</a>
+                <a href="../pages/apps.html">التطبيقات</a>
+                <a href="index.html" class="active">فاضل بلي</a>
+                <a href="publish.html">انشر عندنا</a>
+                <a href="../pages/contact.html">اتصل بنا</a>
+            </div>
+            <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+        </div>
+    </nav>
+
+    <header class="play-hero">
+        <h2><i class="fas fa-store"></i> فاضل بلي</h2>
+        <p>متجر تطبيقات أندرويد. كل تطبيق فيه مسجّل بتوقيع صاحبه، فلا يستطيع أحد أن يرفع نسخة مزوّرة باسمه.</p>
+        <div class="play-links">
+            <a class="btn btn-gold" href="publish.html"><i class="fas fa-upload"></i> انشر تطبيقك عندنا</a>
+        </div>
+    </header>
+
+    <main class="play-section">
+        <div class="container" id="view"><p class="empty">جارٍ تحميل التطبيقات…</p></div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; 2026 اكاديمية المصفوفة للذكاء الاصطناعي — فاضل بلي</p>
+            </div>
+        </div>
+    </footer>
+
+<script>
+(() => {
+    const view = document.getElementById('view');
+    const ANDROID = {21:'5',23:'6',24:'7',26:'8',28:'9',29:'10',30:'11',31:'12',33:'13',34:'14',35:'15',36:'16'};
+    const MONTHS = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const size = b => (b / 1048576).toFixed(1).replace('.', ',') + ' م.ب';
+    const date = d => { const [y, m, day] = (d || '').split('-').map(Number); return y ? `${day} ${MONTHS[m - 1]} ${y}` : ''; };
+    const android = api => { const k = Object.keys(ANDROID).map(Number).filter(x => x <= api).pop(); return k ? `أندرويد ${ANDROID[k]} فأحدث` : '—'; };
+    const icon = a => a.icon ? `<img class="icon" src="${esc(a.icon)}" alt="">` : `<span class="icon"><i class="fas fa-cube"></i></span>`;
+
+    let apps = [], cat = 'الكل', q = '';
+
+    function list() {
+        const cats = ['الكل', ...new Set(apps.map(a => a.category))];
+        const shown = apps.filter(a => (cat === 'الكل' || a.category === cat) &&
+            (a.name + ' ' + a.desc + ' ' + a.developer).includes(q));
+        view.innerHTML = `
+            <div class="play-tools">
+                <input class="play-search" id="q" type="search" placeholder="ابحث عن تطبيق…" value="${esc(q)}">
+                <div class="chips">${cats.map(c => `<button class="chip${c === cat ? ' on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+            </div>
+            ${shown.length ? `<div class="grid">${shown.map(a => `
+                <button class="card" data-id="${esc(a.id)}">
+                    ${icon(a)}
+                    <span><span class="t">${esc(a.name)}</span>
+                    <small>${esc(a.developer)}</small>
+                    <small>${esc(a.category)} · ${size(a.version.size)}</small></span>
+                </button>`).join('')}</div>` : '<p class="empty">لا يوجد تطبيق بهذا الوصف.</p>'}`;
+        const box = document.getElementById('q');
+        box.oninput = () => { q = box.value.trim(); list(); const b = document.getElementById('q'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); };
+        view.querySelectorAll('.chip').forEach(b => b.onclick = () => { cat = b.dataset.c; list(); });
+        view.querySelectorAll('.card').forEach(b => b.onclick = () => { location.hash = b.dataset.id; });
+    }
+
+    function detail(a) {
+        const v = a.version;
+        view.innerHTML = `
+            <div class="detail">
+                <button class="back" id="back"><i class="fas fa-arrow-right"></i> كل التطبيقات</button>
+                <div class="d-head">${icon(a)}
+                    <div><h2>${esc(a.name)}</h2><p>${esc(a.developer)} · ${esc(a.category)}</p></div>
+                </div>
+                <p class="d-desc">${esc(a.desc)}</p>
+                <ul class="facts">
+                    <li>الإصدار<b>${esc(v.name)}</b></li>
+                    <li>تاريخه<b>${date(v.date)}</b></li>
+                    <li>الحجم<b>${size(v.size)}</b></li>
+                    <li>يعمل على<b>${android(a.minAndroidApi)}</b></li>
+                </ul>
+                <a class="btn btn-main" href="${esc(v.file)}" download><i class="fab fa-android"></i> تنزيل التطبيق</a>
+                ${v.notes ? `<div class="box box-note"><b>ما الجديد:</b> ${esc(v.notes)}</div>` : ''}
+                <div class="box box-trust">
+                    <b><i class="fas fa-shield-halved"></i> موثوقية الملف</b><br>
+                    هذا التطبيق مقفل على مفتاح توقيع صاحبه، والمتجر يرفض أي تحديث لا يحمل المفتاح نفسه.
+                    وهذه بصمة الملف، فإن اختلفت بصمة ما نزّلته عنها فالملف ليس من هنا:
+                    <span class="hash">${esc(v.sha256)}</span>
+                </div>
+                ${a.history.length ? `<div class="box box-note"><b>الإصدارات السابقة</b><ul class="hist">${a.history.map(h =>
+                    `<li>${esc(h.name)} — ${date(h.date)}${h.notes ? ' — ' + esc(h.notes) : ''}</li>`).join('')}</ul></div>` : ''}
+                <div class="box box-note">
+                    <i class="fas fa-circle-info"></i> أول مرة فقط: يطلب أندرويد السماح بالتثبيت من خارج غوغل بلاي.
+                    اضغط «الإعدادات» في الرسالة التي تظهر، ثم فعّل «السماح من هذا المصدر».
+                </div>
+            </div>`;
+        document.getElementById('back').onclick = () => { location.hash = ''; };
+        window.scrollTo(0, 0);
+    }
+
+    function route() {
+        const id = decodeURIComponent(location.hash.slice(1));
+        const a = apps.find(x => x.id === id);
+        a ? detail(a) : list();
+    }
+
+    fetch('catalog.json', {cache: 'no-cache'})
+        .then(r => r.json())
+        .then(c => { apps = c.apps; route(); window.onhashchange = route; })
+        .catch(() => { view.innerHTML = '<p class="empty">تعذّر تحميل قائمة التطبيقات. أعد المحاولة بعد قليل.</p>'; });
+})();
+</script>
+<script src="../js/script.js"></script>
+</body>
+</html>

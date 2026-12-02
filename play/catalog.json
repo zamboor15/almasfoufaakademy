@@ -1,0 +1,51 @@
+{
+  "store": "فاضل بلي",
+  "owner": "اكاديمية المصفوفة للذكاء الاصطناعي",
+  "updated": "2026-11-05",
+  "apps": [
+    {
+      "id": "com.wasit.telecom.wasit_app",
+      "name": "اتصالات",
+      "developer": "اكاديمية المصفوفة للذكاء الاصطناعي",
+      "category": "أعمال",
+      "desc": "نظام إدارة الاتصالات: الملاك والأرشيف وسير العمل والتقارير، في تطبيق واحد على جهازك.",
+      "icon": "icons/com.wasit.telecom.wasit_app.png",
+      "minAndroidApi": 24,
+      "signer": [
+        "601c056da6a1a76ad3b501312c44fb932fcc60e13f965b0ece21c72f32851467"
+      ],
+      "version": {
+        "name": "1.2.2",
+        "code": 5,
+        "date": "2026-11-05",
+        "notes": "مفتاح توقيع ثابت، والتحديث من داخل التطبيق مباشرة.",
+        "file": "/downloads/تطبيقات/اتصالات_واسط.apk",
+        "size": 56778305,
+        "sha256": "c594803a4e38489064a41b1a72b4e4818da37b5e9aca0ed168cbd9a18693d270"
+      },
+      "history": []
+    },
+    {
+      "id": "com.almasfoufaakademy.sharadhaki",
+      "name": "شرع ذكي",
+      "developer": "اكاديمية المصفوفة للذكاء الاصطناعي",
+      "category": "ذكاء اصطناعي",
+      "desc": "نموذجنا العربي «فاضل ai»: يجيب بالعربية ويذكر مصدره، وإن لم يعرف قال ذلك ولم يخترع.",
+      "icon": "icons/com.almasfoufaakademy.sharadhaki.png",
+      "minAndroidApi": 24,
+      "signer": [
+        "d3d1ce4fd04657d571345ba6e1ebf0067ffaa7da9b834f1c994be8a63c744d16"
+      ],
+      "version": {
+        "name": "2.4.0",
+        "code": 7,
+        "date": "2026-10-26",
+        "notes": "",
+        "file": "/downloads/تطبيقات/شرع_ذكي.apk",
+        "size": 52541319,
+        "sha256": "606d77e1d16398ff2c9804aceaea6a9283670c38b92b801367d91263c094d99e"
+      },
+      "history": []
+    }
+  ]
+}

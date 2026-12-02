@@ -1,0 +1,44 @@
+/* فاضل بلي — أنماط المتجر (تُضاف فوق أنماط الموقع) */
+.play-hero{background:linear-gradient(135deg,#0a1628,#0c2040);color:#fff;text-align:center;padding:46px 20px 38px}
+.play-hero h2{margin:0 0 10px;font-size:2.3rem;font-weight:800;color:#e8b868}
+.play-hero p{margin:0 auto;max-width:640px;color:#c5d0e0;line-height:1.9;font-size:1.05rem}
+.play-hero .play-links{margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.play-section{padding:40px 20px 60px;background:#f4f7fc;min-height:50vh}
+.play-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:24px}
+.play-search{flex:1;min-width:220px;padding:13px 16px;border:1px solid #c9d3e3;border-radius:12px;font-size:1rem;font-family:inherit;background:#fff}
+.play-search:focus{outline:2px solid #4f46e5;border-color:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 15px;border-radius:999px;border:1px solid #c9d3e3;background:#fff;color:#334155;font-weight:700;font-size:.9rem;cursor:pointer;font-family:inherit}
+.chip.on{background:#4338ca;border-color:#4338ca;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.card{display:flex;gap:16px;align-items:center;background:#fff;border:1px solid #d8e0ee;border-radius:16px;padding:18px;cursor:pointer;transition:.2s;box-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 22px rgba(15,23,42,.05);text-align:right;font-family:inherit;width:100%}
+.card:hover,.card:focus-visible{transform:translateY(-2px);box-shadow:0 14px 32px rgba(15,23,42,.10)}
+.icon{width:64px;height:64px;flex:none;border-radius:16px;object-fit:cover;background:#e8e9fd;display:grid;place-items:center;color:#4338ca;font-size:1.6rem}
+.card .t{display:block;margin:0 0 4px;font-size:1.15rem;color:#0f172a;font-weight:800}
+.card small{display:block;color:#596679;font-weight:600;line-height:1.7}
+.empty{text-align:center;color:#596679;padding:40px 0;font-weight:600}
+.detail{background:#fff;border:1px solid #d8e0ee;border-radius:18px;padding:26px;box-shadow:0 10px 28px rgba(15,23,42,.06)}
+.back{background:none;border:none;color:#4338ca;font-weight:800;font-size:1rem;cursor:pointer;padding:0;margin-bottom:18px;font-family:inherit}
+.d-head{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.d-head .icon{width:92px;height:92px;border-radius:22px}
+.d-head h2{margin:0 0 6px;font-size:1.8rem;color:#0f172a;font-weight:800}
+.d-head p{margin:0;color:#596679;font-weight:600}
+.d-desc{color:#334155;line-height:2;font-size:1.05rem;margin:0 0 18px}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:0 0 20px;padding:0;list-style:none}
+.facts li{background:#f4f7fc;border-radius:12px;padding:12px 14px;color:#596679;font-size:.88rem;font-weight:600}
+.facts b{display:block;color:#0f172a;font-size:1.05rem;margin-top:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 24px;border-radius:12px;font-weight:800;font-size:1rem;text-decoration:none;border:none;cursor:pointer;font-family:inherit}
+.btn-main{background:linear-gradient(135deg,#4f46e5,#4338ca);color:#fff;box-shadow:0 6px 18px rgba(67,56,202,.32)}
+.btn-soft{background:#e8e9fd;color:#4338ca;border:1px solid rgba(67,56,202,.26)}
+.btn-gold{background:#e8b868;color:#0a1628}
+.box{margin-top:20px;padding:16px 18px;border-radius:12px;line-height:1.9;font-size:.95rem}
+.box-note{background:#fff8e6;border:1px solid #f0d79a;color:#7a5a12}
+.box-trust{background:#eefbf3;border:1px solid #b5e3c6;color:#14532d}
+.hash{direction:ltr;display:block;text-align:left;font-family:Consolas,monospace;font-size:.8rem;word-break:break-all;background:rgba(255,255,255,.7);border-radius:8px;padding:6px 8px;margin-top:4px}
+.hist{margin:8px 0 0;padding-right:20px;color:#475569;line-height:1.9}
+.terms{max-width:860px;margin:0 auto;background:#fff;border:1px solid #d8e0ee;border-radius:18px;padding:30px}
+.terms h3{color:#0f172a;margin:26px 0 10px;font-size:1.25rem}
+.terms h3:first-child{margin-top:0}
+.terms ol,.terms ul{padding-right:22px;color:#334155;line-height:2.1}
+.terms p{color:#334155;line-height:2}
+@media (max-width:640px){.play-hero h2{font-size:1.8rem}.detail,.terms{padding:20px}}
