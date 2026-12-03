@@ -1,7 +1,7 @@
 {
   "store": "متجر التطبيقات والالعاب",
   "owner": "اكاديمية المصفوفة للذكاء الاصطناعي",
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "apps": [
     {
       "id": "com.wasit.telecom.wasit_app",
@@ -103,6 +103,7 @@
         "notes": "مقلع مدمج يشغّل برنامجك ويريك خرجه داخل المتصفح بلا أي أداة خارجية.",
         "file": "/downloads/فاضل/فاضل_IDE.html"
       },
+      "live": "/downloads/version.json",
       "links": [
         {
           "label": "مساعد الشفرة",

@@ -42,3 +42,15 @@
 .terms ol,.terms ul{padding-right:22px;color:#334155;line-height:2.1}
 .terms p{color:#334155;line-height:2}
 @media (max-width:640px){.play-hero h2{font-size:1.8rem}.detail,.terms{padding:20px}}
+/* نموذج طلب النشر */
+.pub-form{display:grid;gap:14px;background:#fff;border:1px solid #d8e0ee;border-radius:16px;padding:22px;margin:14px 0 18px}
+.pub-form label{display:grid;gap:6px;font-weight:700;color:#1e293b;font-size:.95rem}
+.pub-form small{font-weight:400;color:#64748b}
+.pub-form input,.pub-form select,.pub-form textarea{padding:11px 13px;border:1px solid #c9d3e3;border-radius:10px;font-family:inherit;font-size:1rem;background:#f8fafc}
+.pub-form input:focus,.pub-form select:focus,.pub-form textarea:focus{outline:2px solid #4f46e5;border-color:transparent;background:#fff}
+.pub-form .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pub-form .agree{display:flex;gap:10px;align-items:center;font-weight:400}
+.pub-form .agree input{width:18px;height:18px}
+.pub-err{color:#b91c1c;font-weight:700;margin:0;min-height:1em}
+.pub-ok{color:#15803d;margin:0}
+@media (max-width:640px){.pub-form .row2{grid-template-columns:1fr}}

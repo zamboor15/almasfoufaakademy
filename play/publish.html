@@ -48,14 +48,40 @@
             </ul>
             <p>الناشر مسؤول عن محتوى تطبيقه، وللمتجر أن يحذف أي تطبيق يخالف هذه الشروط.</p>
 
-            <h3>٣. كيف ترسل تطبيقك</h3>
-            <p>أرسل إلى <b>fadhilabbas51@gmail.com</b> رسالة فيها:</p>
-            <ul>
-                <li>ملف التطبيق <code>.apk</code> موقَّعًا.</li>
-                <li>اسم التطبيق، ووصف قصير له، وفئته.</li>
-                <li>اسمك أو اسم جهتك كما سيظهر في المتجر، ووسيلة تواصل معك.</li>
-                <li>ما يثبت توثيقك عند غوغل.</li>
-            </ul>
+            <h3 id="form">٣. ارفع تطبيقك</h3>
+            <p>املأ هذا النموذج. ضع ملف تطبيقك <code>.apk</code> موقَّعًا في أي مكان يُنزَّل منه برابط
+               (غوغل درايف، أو إصدارات غت هب، أو موقعك)، والصق الرابط هنا، ونحن ننزّله ونفحصه.
+               وتطبيق الويب أو اللعبة في المتصفح يكفيه رابط صفحته.</p>
+            <form id="pubForm" class="pub-form" novalidate>
+                <div class="row2">
+                    <label>نوع التطبيق
+                        <select id="pKind">
+                            <option value="أندرويد">تطبيق أندرويد (.apk)</option>
+                            <option value="ويب">تطبيق أو لعبة في المتصفح</option>
+                        </select></label>
+                    <label>الفئة
+                        <select id="pCat">
+                            <option>ألعاب</option><option>تعليم</option><option>أعمال</option>
+                            <option>أدوات</option><option>ذكاء اصطناعي</option><option>تطوير</option><option>أخرى</option>
+                        </select></label>
+                </div>
+                <div class="row2">
+                    <label>اسم التطبيق <input id="pName" required></label>
+                    <label>اسم الحزمة <small>(لتطبيق أندرويد)</small> <input id="pPkg" dir="ltr" placeholder="com.yourname.app"></label>
+                </div>
+                <label>وصف قصير يظهر في المتجر <textarea id="pDesc" rows="3" required></textarea></label>
+                <label>رابط تنزيل الملف أو رابط الصفحة <input id="pLink" dir="ltr" type="url" placeholder="https://" required></label>
+                <div class="row2">
+                    <label>اسمك أو اسم جهتك كما يظهر في المتجر <input id="pDev" required></label>
+                    <label>بريدك أو هاتفك للتواصل <input id="pContact" required></label>
+                </div>
+                <label>رابط يثبت توثيقك عند غوغل <small>(لتطبيق أندرويد)</small> <input id="pProof" dir="ltr" type="url" placeholder="https://"></label>
+                <label class="agree"><input type="checkbox" id="pAgree"> قرأت الشروط أعلاه وتطبيقي يوافقها، ومفتاح توقيعه محفوظ عندي.</label>
+                <p class="pub-err" id="pErr"></p>
+                <button class="btn btn-main" type="submit"><i class="fas fa-paper-plane"></i> أرسل طلب النشر</button>
+                <p class="pub-ok" id="pOk"></p>
+            </form>
+            <p>أو أرسل البيانات نفسها بريدًا إلى <b>fadhilabbas51@gmail.com</b>.</p>
 
             <h3>٤. ما الذي نفعله بعدها</h3>
             <ol>
@@ -78,6 +104,37 @@
             </div>
         </div>
     </footer>
+<script>
+// طلب النشر بلا خادم : تُركَّب الرسالة وتُفتح في واتساب، والبريد بديلا — كصفحة «اتصل بنا»
+(() => {
+    const f = document.getElementById('pubForm');
+    const $ = id => document.getElementById(id).value.trim();
+    f.addEventListener('submit', e => {
+        e.preventDefault();
+        const err = document.getElementById('pErr'), ok = document.getElementById('pOk');
+        err.textContent = ''; ok.innerHTML = '';
+        const kind = $('pKind'), android = kind === 'أندرويد';
+        const need = [['pName', 'اسم التطبيق'], ['pDesc', 'الوصف'], ['pLink', 'الرابط'], ['pDev', 'اسم الناشر'], ['pContact', 'وسيلة التواصل']];
+        if (android) need.push(['pPkg', 'اسم الحزمة']);
+        const miss = need.filter(([id]) => !$(id)).map(([, n]) => n);
+        if (miss.length) { err.textContent = 'ينقص: ' + miss.join('، '); return; }
+        if (!/^https?:\/\//.test($('pLink'))) { err.textContent = 'الرابط يبدأ بـ https://'; return; }
+        if (android && !/^[a-zA-Z][\w]*(\.[a-zA-Z][\w]*)+$/.test($('pPkg'))) { err.textContent = 'اسم الحزمة يُكتب هكذا: com.yourname.app'; return; }
+        if (!document.getElementById('pAgree').checked) { err.textContent = 'أكّد أنك قرأت الشروط.'; return; }
+        const L = String.fromCharCode(10);
+        const body = 'طلب نشر في متجر التطبيقات والالعاب' + L + L +
+            'النوع: ' + kind + L + 'الفئة: ' + $('pCat') + L +
+            'الاسم: ' + $('pName') + L + (android ? 'الحزمة: ' + $('pPkg') + L : '') +
+            'الوصف: ' + $('pDesc') + L + 'الرابط: ' + $('pLink') + L +
+            'الناشر: ' + $('pDev') + L + 'التواصل: ' + $('pContact') + L +
+            ($('pProof') ? 'إثبات التوثيق: ' + $('pProof') + L : '');
+        window.open('https://wa.me/9647808923210?text=' + encodeURIComponent(body), '_blank');
+        ok.innerHTML = '<i class="fas fa-check-circle"></i> فُتحت نافذة واتساب بطلبك جاهزًا، فاضغط «إرسال» هناك. أو أرسله بريدًا: ' +
+            '<a href="mailto:fadhilabbas51@gmail.com?subject=' + encodeURIComponent('طلب نشر — ' + $('pName')) +
+            '&body=' + encodeURIComponent(body) + '">fadhilabbas51@gmail.com</a>';
+    });
+})();
+</script>
 <script src="../js/script.js"></script>
 </body>
 </html>

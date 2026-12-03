@@ -24,3 +24,8 @@
 
 ## تحديث الوصف والروابط بلا إصدار جديد
     python play/tools/add_app.py --meta --id com.x.y --desc "…" --link "…"
+
+## الإصدار الحيّ
+    python play/tools/add_app.py --meta --id com.x.y --live downloads/version.json
+
+يقرأ المتجر رقم الإصدار وتاريخه من ذلك الملف عند كل فتح، فلا يحتاج التطبيق إعادة تسجيل مع كل نشرة.

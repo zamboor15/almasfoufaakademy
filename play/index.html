@@ -32,7 +32,7 @@
         <h2><i class="fas fa-store"></i> متجر التطبيقات والالعاب</h2>
         <p>متجر تطبيقات أندرويد والويب. كل تطبيق أندرويد فيه مسجّل بتوقيع صاحبه، فلا يستطيع أحد أن يرفع نسخة مزوّرة باسمه.</p>
         <div class="play-links">
-            <a class="btn btn-gold" href="publish.html"><i class="fas fa-upload"></i> انشر تطبيقك عندنا</a>
+            <a class="btn btn-gold" href="publish.html#form"><i class="fas fa-upload"></i> ارفع تطبيقك أو لعبتك</a>
         </div>
     </header>
 
@@ -131,7 +131,12 @@
 
     fetch('catalog.json', {cache: 'no-cache'})
         .then(r => r.json())
-        .then(c => { apps = c.apps; route(); window.onhashchange = route; })
+        .then(c => { apps = c.apps; return Promise.all(apps.filter(a => a.live).map(a =>
+            // التطبيق الحيّ يقرأ رقمه وتاريخه من ملف إصداره، فلا يتأخّر عن آخر نشرة
+            fetch(a.live, {cache: 'no-cache'}).then(r => r.json())
+                .then(v => { if (v.version) { a.version.name = v.version; a.version.date = v.date || a.version.date; } })
+                .catch(() => {}))); })
+        .then(() => { route(); window.onhashchange = route; })
         .catch(() => { view.innerHTML = '<p class="empty">تعذّر تحميل قائمة التطبيقات. أعد المحاولة بعد قليل.</p>'; });
 })();
 </script>

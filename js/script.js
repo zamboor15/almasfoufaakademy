@@ -225,3 +225,13 @@ if (localStorage.getItem('darkMode') === 'true') {
         })
         .catch(useLocalCounter);
 })();
+
+// رقمُ إصدارِ بيئةِ فاضل في كلِّ صفحةٍ : يُقرَأُ من ملفِّ الإصدارِ الذي يتحدّثُ مع كلِّ نشرةٍ
+(function () {
+    const مواضع = document.querySelectorAll('[data-ide-version]');
+    if (!مواضع.length) return;
+    fetch('/downloads/version.json', {cache: 'no-cache'})
+        .then(r => r.json())
+        .then(v => { if (v.version) مواضع.forEach(e => e.textContent = v.version); })
+        .catch(() => {});
+})();

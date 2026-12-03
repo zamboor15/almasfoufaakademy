@@ -102,7 +102,7 @@ def save(cat, date):
 
 
 ORDER = ("id", "kind", "name", "developer", "category", "desc", "icon", "minAndroidApi",
-         "signer", "version", "links", "history")
+         "signer", "version", "live", "links", "history")
 
 
 def tidy(app):
@@ -131,6 +131,7 @@ def main():
     ap.add_argument("--icon", help="لتطبيق الويب: صورة أيقونته")
     ap.add_argument("--link", action="append", default=[], help="رابط يُفتح: التسمية=المسار")
     ap.add_argument("--download", action="append", default=[], help="رابط يُنزَّل: التسمية=المسار")
+    ap.add_argument("--live", help="ملف إصدار حيّ يقرأ منه المتجر الرقم والتاريخ، مثل downloads/version.json")
     ap.add_argument("--meta", action="store_true",
                     help="يحدّث الاسم والوصف والفئة والروابط لتطبيق موجود بلا إصدار جديد")
     o = ap.parse_args()
@@ -148,6 +149,10 @@ def main():
                 app[key] = val
         if o.link or o.download:
             app["links"] = links_of(o)
+        if o.live:
+            if not (SITE / o.live).exists():
+                sys.exit(f"✖ ملف الإصدار {o.live} ليس في الموقع.")
+            app["live"] = "/" + o.live.lstrip("/")
         tidy(app)
         save(cat, o.date)
         print(f"✔ {app['name']} — حُدِّث وصفه في المتجر.")
