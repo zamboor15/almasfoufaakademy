@@ -49,9 +49,9 @@
             <p>الناشر مسؤول عن محتوى تطبيقه، وللمتجر أن يحذف أي تطبيق يخالف هذه الشروط.</p>
 
             <h3 id="form">٣. ارفع تطبيقك</h3>
-            <p>املأ هذا النموذج. ضع ملف تطبيقك <code>.apk</code> موقَّعًا في أي مكان يُنزَّل منه برابط
-               (غوغل درايف، أو إصدارات غت هب، أو موقعك)، والصق الرابط هنا، ونحن ننزّله ونفحصه.
-               وتطبيق الويب أو اللعبة في المتصفح يكفيه رابط صفحته.</p>
+            <p>املأ هذا النموذج واختر ملف تطبيقك من جهازك: <code>.apk</code> موقَّعًا، أو ملف لعبتك أو تطبيق الويب
+               (<code>.html</code> أو <code>.zip</code>)، حتى 150 م.ب. يصلنا الملف مع بياناتك، ونفحصه ثم ننشره.
+               وإن كان تطبيقك منشورًا على موقع آخر فيكفي رابطه.</p>
             <form id="pubForm" class="pub-form" novalidate>
                 <div class="row2">
                     <label>نوع التطبيق
@@ -70,7 +70,10 @@
                     <label>اسم الحزمة <small>(لتطبيق أندرويد)</small> <input id="pPkg" dir="ltr" placeholder="com.yourname.app"></label>
                 </div>
                 <label>وصف قصير يظهر في المتجر <textarea id="pDesc" rows="3" required></textarea></label>
-                <label>رابط تنزيل الملف أو رابط الصفحة <input id="pLink" dir="ltr" type="url" placeholder="https://" required></label>
+                <label class="pick">ملف التطبيق من جهازك
+                    <input id="pFile" type="file" accept=".apk,.zip,.html,.htm"></label>
+                <label>أو رابطه إن كان منشورًا على موقع آخر <input id="pLink" dir="ltr" type="url" placeholder="https://"></label>
+                <div class="pub-bar" id="pBar" hidden><span id="pBarIn"></span><b id="pBarTxt"></b></div>
                 <div class="row2">
                     <label>اسمك أو اسم جهتك كما يظهر في المتجر <input id="pDev" required></label>
                     <label>بريدك أو هاتفك للتواصل <input id="pContact" required></label>
@@ -105,7 +108,10 @@
         </div>
     </footer>
 <script>
-// طلب النشر بلا خادم : تُركَّب الرسالة وتُفتح في واتساب، والبريد بديلا — كصفحة «اتصل بنا»
+// رابط مستقبِل الرفع (سكربت غوغل من حساب صاحب المتجر · play/tools/upload_server.gs).
+// ما دام فارغًا يُرسل الطلب برابط الملف عبر واتساب والبريد كصفحة «اتصل بنا».
+const UPLOAD_URL = '';
+const CHUNK = 8 * 1024 * 1024, MAX = 150 * 1024 * 1024;
 (() => {
     const f = document.getElementById('pubForm');
     const $ = id => document.getElementById(id).value.trim();
@@ -114,13 +120,21 @@
         const err = document.getElementById('pErr'), ok = document.getElementById('pOk');
         err.textContent = ''; ok.innerHTML = '';
         const kind = $('pKind'), android = kind === 'أندرويد';
-        const need = [['pName', 'اسم التطبيق'], ['pDesc', 'الوصف'], ['pLink', 'الرابط'], ['pDev', 'اسم الناشر'], ['pContact', 'وسيلة التواصل']];
+        const file = document.getElementById('pFile').files[0];
+        const need = [['pName', 'اسم التطبيق'], ['pDesc', 'الوصف'], ['pDev', 'اسم الناشر'], ['pContact', 'وسيلة التواصل']];
         if (android) need.push(['pPkg', 'اسم الحزمة']);
         const miss = need.filter(([id]) => !$(id)).map(([, n]) => n);
         if (miss.length) { err.textContent = 'ينقص: ' + miss.join('، '); return; }
-        if (!/^https?:\/\//.test($('pLink'))) { err.textContent = 'الرابط يبدأ بـ https://'; return; }
+        if (!file && !$('pLink')) { err.textContent = UPLOAD_URL ? 'اختر ملف التطبيق من جهازك، أو ضع رابطه.' : 'ضع رابط ملف التطبيق.'; return; }
+        if (file && !UPLOAD_URL && !$('pLink')) { err.textContent = 'الرفع من الجهاز لم يُفعَّل بعد: ضع رابط الملف هذه المرة.'; return; }
+        if (file && file.size > MAX) { err.textContent = 'الملف أكبر من 150 م.ب.'; return; }
+        if ($('pLink') && !/^https?:\/\//.test($('pLink'))) { err.textContent = 'الرابط يبدأ بـ https://'; return; }
         if (android && !/^[a-zA-Z][\w]*(\.[a-zA-Z][\w]*)+$/.test($('pPkg'))) { err.textContent = 'اسم الحزمة يُكتب هكذا: com.yourname.app'; return; }
         if (!document.getElementById('pAgree').checked) { err.textContent = 'أكّد أنك قرأت الشروط.'; return; }
+        const details = {'النوع': kind, 'الفئة': $('pCat'), 'الاسم': $('pName'), 'الحزمة': $('pPkg'), 'الوصف': $('pDesc'),
+            'الرابط': $('pLink'), 'الناشر': $('pDev'), 'التواصل': $('pContact'), 'إثبات التوثيق': $('pProof')};
+        Object.keys(details).forEach(k => { if (!details[k]) delete details[k]; });
+        if (file && UPLOAD_URL) { upload(file, details); return; }
         const L = String.fromCharCode(10);
         const body = 'طلب نشر في متجر التطبيقات والالعاب' + L + L +
             'النوع: ' + kind + L + 'الفئة: ' + $('pCat') + L +
@@ -133,6 +147,38 @@
             '<a href="mailto:fadhilabbas51@gmail.com?subject=' + encodeURIComponent('طلب نشر — ' + $('pName')) +
             '&body=' + encodeURIComponent(body) + '">fadhilabbas51@gmail.com</a>';
     });
+
+    // الرفع من الجهاز: قطع من 8 م.ب تُرسل واحدة بعد واحدة، والقطعة المتعثرة تُعاد مرتين
+    const post = o => fetch(UPLOAD_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(o)})
+        .then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error || 'رُفض'); return j; });
+    const b64 = blob => new Promise((ok, no) => { const r = new FileReader();
+        r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(blob); });
+    async function upload(file, details) {
+        const btn = f.querySelector('button[type="submit"]'), bar = document.getElementById('pBar');
+        const inner = document.getElementById('pBarIn'), txt = document.getElementById('pBarTxt');
+        const err = document.getElementById('pErr'), ok = document.getElementById('pOk');
+        const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(36).padStart(2, '0')).join('').slice(0, 24);
+        const parts = Math.max(1, Math.ceil(file.size / CHUNK));
+        btn.disabled = true; bar.hidden = false;
+        try {
+            for (let i = 0; i < parts; i++) {
+                const data = await b64(file.slice(i * CHUNK, (i + 1) * CHUNK));
+                for (let n = 0; ; n++) {
+                    try { await post({op: 'chunk', id, index: i, data}); break; }
+                    catch (x) { if (n >= 2) throw x; }
+                }
+                const pc = Math.round((i + 1) / parts * 100);
+                inner.style.width = pc + '%'; txt.textContent = pc + '٪';
+            }
+            txt.textContent = 'يُجمع الملف…';
+            await post({op: 'finish', id, parts, size: file.size, name: file.name, details});
+            txt.textContent = 'وصل';
+            ok.innerHTML = '<i class="fas fa-check-circle"></i> وصلنا طلبك وملفك. سنفحصه ونرد عليك على ' + details['التواصل'] + '.';
+            f.reset();
+        } catch (x) {
+            err.textContent = 'تعذّر الرفع: ' + x.message + ' — أعد المحاولة، أو ضع رابط الملف بدل رفعه.';
+        } finally { btn.disabled = false; }
+    }
 })();
 </script>
 <script src="../js/script.js"></script>
