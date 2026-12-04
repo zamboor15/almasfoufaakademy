@@ -1,0 +1,2674 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#6366f1">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<title>فاتورة المصفوفة الذكية v3</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{--p:#6366f1;--p2:#4f46e5;--s:#ec4899;--ok:#10b981;--warn:#f59e0b;--err:#ef4444;--d:#0f172a;--d2:#1e293b;--t:#334155;--t2:#64748b;--b:#e2e8f0;--bg:#f1f5f9;--w:#fff;--sh:0 1px 3px rgba(0,0,0,.1);--sh2:0 10px 25px rgba(0,0,0,.15);--r:10px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--t);line-height:1.6;min-height:100vh;overflow-x:hidden}
+button{cursor:pointer;font-family:inherit}input,select,textarea{font-family:inherit;font-size:.95rem}
+.hide{display:none!important}
+
+/* === معالج التثبيت === */
+#setupWizard{min-height:100vh;background:linear-gradient(135deg,var(--d),#1e3a5f);display:flex;align-items:center;justify-content:center;padding:20px}
+.wiz-card{background:var(--w);border-radius:20px;padding:40px;max-width:600px;width:100%;box-shadow:var(--sh2)}
+.wiz-card h2{color:var(--p);text-align:center;margin-bottom:8px;font-size:1.5rem}
+.wiz-card .sub{text-align:center;color:var(--t2);margin-bottom:24px;font-size:.9rem}
+.wiz-steps{display:flex;justify-content:center;gap:8px;margin-bottom:24px}
+.wiz-step{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;border:2px solid var(--b);color:var(--t2)}
+.wiz-step.active{background:var(--p);color:var(--w);border-color:var(--p)}
+.wiz-step.done{background:var(--ok);color:var(--w);border-color:var(--ok)}
+.wiz-page{display:none}.wiz-page.active{display:block}
+.type-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:16px 0}
+.type-card{border:2px solid var(--b);border-radius:12px;padding:16px;text-align:center;cursor:pointer;transition:.2s}
+.type-card:hover{border-color:var(--p);background:#f0f0ff}
+.type-card.selected{border-color:var(--p);background:#eef2ff}
+.type-card i{font-size:1.8rem;color:var(--p);display:block;margin-bottom:8px}
+.type-card span{font-size:.85rem;font-weight:600}
+.fg{margin-bottom:16px}.fg label{display:block;margin-bottom:6px;font-weight:600;font-size:.85rem;color:var(--d2)}
+.fg input,.fg select,.fg textarea{width:100%;padding:10px 14px;border:2px solid var(--b);border-radius:8px;transition:.2s}
+.fg input:focus,.fg select:focus{outline:none;border-color:var(--p)}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.btn{padding:10px 24px;border:none;border-radius:8px;font-size:.9rem;font-weight:600;transition:.2s;display:inline-flex;align-items:center;gap:6px}
+.btn-p{background:var(--p);color:var(--w)}.btn-p:hover{background:var(--p2)}
+.btn-s{background:var(--ok);color:var(--w)}.btn-s:hover{background:#059669}
+.btn-o{background:transparent;border:2px solid var(--b);color:var(--t)}.btn-o:hover{border-color:var(--p);color:var(--p)}
+.btn-d{background:var(--err);color:var(--w)}
+.btn-w{background:var(--warn);color:var(--w)}
+.wiz-nav{display:flex;justify-content:space-between;margin-top:24px}
+
+/* === التطبيق === */
+.topbar{background:linear-gradient(135deg,var(--p),var(--s));color:var(--w);padding:10px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;box-shadow:var(--sh2)}
+.topbar h1{font-size:1.1rem;display:flex;align-items:center;gap:8px}
+.topbar-r{display:flex;gap:6px;align-items:center}
+.topbar-r button{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);color:var(--w);padding:6px 12px;border-radius:8px;font-size:.8rem;display:flex;align-items:center;gap:4px}
+.topbar-r button:hover{background:rgba(255,255,255,.35)}
+.vbadge{background:rgba(255,255,255,.15);padding:3px 10px;border-radius:20px;font-size:.7rem}
+.user-badge{background:rgba(255,255,255,.2);padding:4px 12px;border-radius:8px;font-size:.8rem;display:flex;align-items:center;gap:6px}
+
+/* اشعار المصروفات */
+.expense-banner{background:linear-gradient(135deg,#fef3c7,#fde68a);color:#92400e;padding:10px 20px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:.9rem;font-weight:600}
+.expense-banner button{background:#92400e;color:var(--w);border:none;padding:5px 16px;border-radius:6px;font-size:.8rem}
+
+/* تخطيط */
+.layout{display:flex;min-height:calc(100vh - 48px)}
+.side{width:200px;background:var(--d);color:var(--w);padding:12px 0;flex-shrink:0;overflow-y:auto}
+.si{padding:10px 16px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:.2s;border-right:3px solid transparent;font-size:.85rem}
+.si:hover{background:rgba(255,255,255,.08)}.si.active{background:rgba(99,102,241,.2);border-right-color:var(--p);color:var(--p)}
+.si i{width:18px;text-align:center;font-size:.9rem}
+.sdiv{border-top:1px solid rgba(255,255,255,.1);margin:6px 12px}
+.main{flex:1;padding:20px;overflow-y:auto}
+.page{display:none}.page.active{display:block}
+
+/* بطاقات */
+.card{background:var(--w);border-radius:var(--r);box-shadow:var(--sh);padding:20px;margin-bottom:16px}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:10px;border-bottom:2px solid var(--bg)}
+.ch h2{font-size:1.1rem;color:var(--d);display:flex;align-items:center;gap:8px}
+
+/* احصائيات */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:var(--w);border-radius:var(--r);padding:16px;box-shadow:var(--sh);display:flex;align-items:center;gap:14px}
+.stat-i{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:var(--w)}
+.stat-i.bl{background:linear-gradient(135deg,#6366f1,#818cf8)}
+.stat-i.gr{background:linear-gradient(135deg,#10b981,#34d399)}
+.stat-i.or{background:linear-gradient(135deg,#f59e0b,#fbbf24)}
+.stat-i.pk{background:linear-gradient(135deg,#ec4899,#f472b6)}
+.stat-i.rd{background:linear-gradient(135deg,#ef4444,#f87171)}
+.stat h3{font-size:1.3rem;color:var(--d)}.stat p{font-size:.75rem;color:var(--t2)}
+
+/* جداول */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+table th{background:var(--d);color:var(--w);padding:10px 12px;font-size:.8rem;text-align:right}
+table td{padding:8px 12px;border-bottom:1px solid var(--b);font-size:.85rem}
+table tr:hover{background:#f8fafc}
+table th:first-child{border-radius:0 8px 0 0}table th:last-child{border-radius:8px 0 0 0}
+
+/* تنبيهات */
+.alerts-panel{margin-bottom:20px}
+.alert-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:8px;margin-bottom:6px;font-size:.85rem}
+.alert-item.critical{background:#fef2f2;border-right:4px solid var(--err);color:#991b1b}
+.alert-item.warning{background:#fffbeb;border-right:4px solid var(--warn);color:#92400e}
+.alert-item.info{background:#eff6ff;border-right:4px solid var(--p);color:#1e40af}
+.alert-item.success{background:#f0fdf4;border-right:4px solid var(--ok);color:#166534}
+.alert-item i{font-size:1.1rem}
+
+/* نافذة */
+.modal-o{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center}
+.modal-o.show{display:flex}
+.modal{background:var(--w);border-radius:var(--r);width:92%;max-width:700px;max-height:90vh;overflow-y:auto;box-shadow:var(--sh2);animation:mIn .2s}
+@keyframes mIn{from{transform:scale(.95);opacity:0}}
+.mh{padding:14px 20px;border-bottom:2px solid var(--bg);display:flex;justify-content:space-between;align-items:center}
+.mh h3{font-size:1rem;display:flex;align-items:center;gap:8px}
+.mx{width:30px;height:30px;border:none;background:var(--bg);border-radius:8px;font-size:1rem;cursor:pointer;color:var(--t2)}
+.mx:hover{background:var(--err);color:var(--w)}
+.mb{padding:20px}.mf{padding:12px 20px;border-top:2px solid var(--bg);display:flex;gap:8px}
+
+/* توست */
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:8px;color:var(--w);font-size:.85rem;z-index:300;display:flex;align-items:center;gap:6px;box-shadow:var(--sh2);animation:tIn .3s}
+.toast.ok{background:var(--ok)}.toast.er{background:var(--err)}.toast.in{background:var(--p)}.toast.wr{background:var(--warn)}
+@keyframes tIn{from{opacity:0;transform:translateX(-50%) translateY(-20px)}}
+
+/* بحث */
+.sbar{position:relative;margin-bottom:12px}
+.sbar input{width:100%;padding:9px 12px 9px 36px;border:2px solid var(--b);border-radius:8px;font-size:.85rem}
+.sbar i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--t2)}
+
+/* تبويب */
+.tabs{display:flex;gap:4px;margin-bottom:16px;background:var(--bg);padding:3px;border-radius:8px}
+.tab{padding:7px 16px;border:none;background:transparent;border-radius:6px;font-size:.8rem;font-weight:600;color:var(--t2);transition:.2s}
+.tab.active{background:var(--w);color:var(--p);box-shadow:var(--sh)}
+
+/* زر ايقونة */
+.bi{width:30px;height:30px;padding:0;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;border:none;font-size:.8rem;color:var(--w)}
+
+/* طباعة */
+@media print{body *{visibility:hidden}.inv-print,.inv-print *{visibility:visible}.inv-print{position:absolute;top:0;right:0;width:100%}.topbar,.side,.no-print{display:none!important}}
+/* قائمة الموبايل */
+.menu-toggle{display:none;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);color:#fff;padding:6px 10px;border-radius:8px;font-size:1.1rem;cursor:pointer}
+.side-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:149}
+.side-overlay.show{display:block}
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--w);border-top:2px solid var(--b);padding:4px 0;z-index:100;box-shadow:0 -2px 10px rgba(0,0,0,.1)}
+.bottom-nav-items{display:flex;justify-content:space-around}
+.bnav{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border:none;background:transparent;color:var(--t2);font-size:.65rem;font-weight:600;cursor:pointer;transition:.2s;min-width:0;flex:1}
+.bnav i{font-size:1.1rem}
+.bnav.active{color:var(--p)}
+.bnav.active i{color:var(--p)}
+@media(max-width:768px){
+    .menu-toggle{display:block}
+    .side{display:none;position:fixed;top:0;right:0;bottom:0;width:260px;z-index:150;box-shadow:-4px 0 20px rgba(0,0,0,.3);padding-top:60px;transition:transform .3s}
+    .side.open{display:block;animation:slideIn .3s}
+    .side .si-close{display:flex;position:absolute;top:12px;left:12px;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:1rem;align-items:center;justify-content:center;cursor:pointer}
+    @keyframes slideIn{from{transform:translateX(100%)}to{transform:translateX(0)}}
+    .layout{flex-direction:column}
+    .fr{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr 1fr}
+    .type-grid{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+    .bottom-nav{display:block}
+    .main{padding-bottom:70px}
+    .profit-bar{font-size:.75rem;gap:8px;padding:8px 12px}
+    .topbar h1{font-size:.95rem}
+}
+
+/* ربح يومي */
+.profit-bar{display:flex;gap:16px;padding:14px 20px;background:linear-gradient(135deg,var(--d),var(--d2));color:var(--w);font-size:.85rem;align-items:center;flex-wrap:wrap}
+.profit-item{display:flex;align-items:center;gap:6px}
+.profit-item .val{font-weight:700;font-size:1rem}
+.profit-item.pos .val{color:#34d399}
+.profit-item.neg .val{color:#f87171}
+</style>
+</head>
+<body>
+
+<!-- ====== معالج التثبيت ====== -->
+<div id="setupWizard">
+<div class="wiz-card">
+    <div style="text-align:center;margin-bottom:16px"><i class="fas fa-store" style="font-size:3rem;color:var(--p)"></i></div>
+    <h2>فاتورة المصفوفة الذكية</h2>
+    <p class="sub">معالج التثبيت — خطوة واحدة ويبدأ العمل</p>
+    <div class="wiz-steps" id="wizSteps">
+        <div class="wiz-step active">1</div>
+        <div class="wiz-step">2</div>
+        <div class="wiz-step">3</div>
+        <div class="wiz-step">4</div>
+    </div>
+
+    <!-- خطوة 1: نوع المتجر -->
+    <div class="wiz-page active" id="wiz1">
+        <h3 style="margin-bottom:12px;font-size:1rem">اختر نوع نشاطك التجاري</h3>
+        <div class="type-grid" id="typeGrid">
+            <div class="type-card" data-type="سوق"><i class="fas fa-shopping-basket"></i><span>سوق / ميني ماركت</span></div>
+            <div class="type-card" data-type="ادوات"><i class="fas fa-wrench"></i><span>ادوات</span></div>
+            <div class="type-card" data-type="مفروشات"><i class="fas fa-couch"></i><span>مفروشات</span></div>
+            <div class="type-card" data-type="سكلة"><i class="fas fa-boxes-stacked"></i><span>سِكِلّة</span></div>
+            <div class="type-card" data-type="انشائية"><i class="fas fa-hard-hat"></i><span>مواد انشائية</span></div>
+            <div class="type-card" data-type="مول"><i class="fas fa-building"></i><span>مول / مجمع</span></div>
+            <div class="type-card" data-type="الكترونيات"><i class="fas fa-mobile-alt"></i><span>الكترونيات</span></div>
+            <div class="type-card" data-type="ملابس"><i class="fas fa-tshirt"></i><span>ملابس</span></div>
+            <div class="type-card" data-type="مطعم"><i class="fas fa-utensils"></i><span>مطعم / كافيه</span></div>
+            <div class="type-card" data-type="صيدلية"><i class="fas fa-pills"></i><span>صيدلية</span></div>
+            <div class="type-card" data-type="جملة"><i class="fas fa-truck"></i><span>تجارة جملة</span></div>
+            <div class="type-card" data-type="مختلط"><i class="fas fa-layer-group"></i><span>مختلط</span></div>
+        </div>
+    </div>
+
+    <!-- خطوة 2: معلومات المتجر -->
+    <div class="wiz-page" id="wiz2">
+        <h3 style="margin-bottom:12px;font-size:1rem">معلومات المتجر</h3>
+        <div class="fg"><label>اسم المتجر</label><input type="text" id="wShopName" placeholder="مثال: سوق الامانة"></div>
+        <div class="fr">
+            <div class="fg"><label>رقم الهاتف</label><input type="text" id="wShopPhone" placeholder="07xxxxxxxxx"></div>
+            <div class="fg"><label>المحافظة / المنطقة</label><input type="text" id="wShopAddr" placeholder="واسط - الكوت"></div>
+        </div>
+        <div class="fr">
+            <div class="fg"><label>العملة</label>
+                <select id="wCurrency"><option value="د.ع">دينار عراقي (د.ع)</option><option value="$">دولار ($)</option></select>
+            </div>
+            <div class="fg"><label>بادئة رقم الفاتورة</label><input type="text" id="wPrefix" value="فت-"></div>
+        </div>
+    </div>
+
+    <!-- خطوة 3: المصروفات الشهرية -->
+    <div class="wiz-page" id="wiz3">
+        <h3 style="margin-bottom:4px;font-size:1rem">المصروفات الشهرية الثابتة</h3>
+        <p style="font-size:.8rem;color:var(--t2);margin-bottom:16px">يمكنك تخطي هذه الخطوة وادخالها لاحقاً (سيذكّرك البرنامج)</p>
+        <div class="fr">
+            <div class="fg"><label><i class="fas fa-home"></i> ايجار المحل</label><input type="number" id="wRent" step="1000" min="0" placeholder="0" value="0"></div>
+            <div class="fg"><label><i class="fas fa-bolt"></i> الكهرباء</label><input type="number" id="wElec" step="1000" min="0" placeholder="0" value="0"></div>
+        </div>
+        <div class="fr">
+            <div class="fg"><label><i class="fas fa-tint"></i> الماء</label><input type="number" id="wWater" step="1000" min="0" placeholder="0" value="0"></div>
+            <div class="fg"><label><i class="fas fa-users"></i> رواتب العمال</label><input type="number" id="wSalary" step="1000" min="0" placeholder="0" value="0"></div>
+        </div>
+        <div class="fg"><label><i class="fas fa-ellipsis-h"></i> مستلزمات اخرى</label><input type="number" id="wOther" step="1000" min="0" placeholder="0" value="0"></div>
+    </div>
+
+    <!-- خطوة 4: حساب المدير -->
+    <div class="wiz-page" id="wiz4">
+        <h3 style="margin-bottom:12px;font-size:1rem">حساب المدير</h3>
+        <div class="fg"><label>اسم المدير</label><input type="text" id="wAdminName" placeholder="الاسم الكامل"></div>
+        <div class="fg"><label>كلمة المرور</label><input type="password" id="wAdminPass" placeholder="4 ارقام على الاقل" minlength="4"></div>
+        <div class="fg"><label>تأكيد كلمة المرور</label><input type="password" id="wAdminPass2" placeholder="اعد كتابة كلمة المرور"></div>
+        <div style="margin-top:12px;padding:12px;background:#f0fdf4;border-radius:8px;font-size:.8rem;color:#166534">
+            <i class="fas fa-info-circle"></i> يمكنك اضافة بائعين لاحقاً من صفحة الاعدادات. كل بائع له اسم ورمز دخول خاص.
+        </div>
+    </div>
+
+    <div class="wiz-nav">
+        <button class="btn btn-o" id="wizPrev" onclick="wizPrev()" style="visibility:hidden"><i class="fas fa-arrow-right"></i> السابق</button>
+        <button class="btn btn-p" id="wizNext" onclick="wizNext()">التالي <i class="fas fa-arrow-left"></i></button>
+    </div>
+</div>
+</div>
+
+<!-- ====== شاشة الدخول ====== -->
+<div id="loginScreen" class="hide" style="min-height:100vh;background:linear-gradient(135deg,var(--d),#1e3a5f);display:flex;align-items:center;justify-content:center">
+<div class="wiz-card" style="max-width:420px;text-align:center">
+    <i class="fas fa-store" style="font-size:3rem;color:var(--p);margin-bottom:8px"></i>
+    <h2 style="color:var(--p);margin-bottom:4px">فاتورة المصفوفة الذكية</h2>
+    <p class="sub" id="loginSubtitle">ادخل اسمك ورمز الدخول</p>
+
+    <!-- نموذج تسجيل الدخول (حساب موجود) -->
+    <div id="loginForm">
+        <h3 id="loginShopName" style="color:var(--d);margin-bottom:16px;font-size:1.1rem"></h3>
+        <div class="fg"><select id="loginUser" style="text-align:center"><option value="">-- اختر اسمك --</option></select></div>
+        <div class="fg"><input type="password" id="loginPin" placeholder="رمز الدخول" style="text-align:center;font-size:1.2rem;letter-spacing:4px" maxlength="20" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        <button class="btn btn-p" style="width:100%;padding:12px;font-size:1rem;margin-bottom:8px" onclick="doLogin()"><i class="fas fa-sign-in-alt"></i> تسجيل الدخول</button>
+        <div id="loginErr" style="color:var(--err);margin-top:4px;font-size:.85rem;min-height:1.2em"></div>
+        <button onclick="forgotPassword()" style="background:transparent;border:none;color:var(--p);font-size:.8rem;cursor:pointer;text-decoration:underline;margin-top:4px"><i class="fas fa-question-circle"></i> نسيت كلمة المرور؟</button>
+        <div style="border-top:1px solid var(--b);margin-top:16px;padding-top:16px">
+            <button onclick="showNewAccountSetup()" style="background:transparent;border:2px solid var(--b);color:var(--t2);padding:10px 24px;border-radius:8px;font-size:.85rem;cursor:pointer;width:100%"><i class="fas fa-plus-circle"></i> انشاء حساب جديد (متجر جديد)</button>
+        </div>
+    </div>
+
+    <!-- نموذج انشاء حساب جديد -->
+    <div id="newAccountForm" style="display:none;text-align:right">
+        <h3 style="text-align:center;color:var(--d);margin-bottom:16px;font-size:1rem"><i class="fas fa-user-plus" style="color:var(--p)"></i> انشاء حساب جديد</h3>
+        <div class="fg"><label>اسم المتجر *</label><input type="text" id="qaShopName" placeholder="مثال: سوق الامانة"></div>
+        <div class="fg"><label>رقم الهاتف</label><input type="text" id="qaPhone" placeholder="07xxxxxxxxx"></div>
+        <div class="fg"><label>اسم المدير *</label><input type="text" id="qaAdminName" placeholder="الاسم الكامل"></div>
+        <div class="fg"><label>كلمة المرور *</label><input type="password" id="qaAdminPass" placeholder="4 ارقام على الاقل" minlength="4"></div>
+        <div class="fg"><label>تأكيد كلمة المرور *</label><input type="password" id="qaAdminPass2" placeholder="اعد كتابة كلمة المرور"></div>
+        <button class="btn btn-s" style="width:100%;padding:12px;font-size:1rem;margin-bottom:8px" onclick="quickCreateAccount()"><i class="fas fa-check-circle"></i> انشاء الحساب والدخول</button>
+        <button onclick="showLoginForm()" style="background:transparent;border:none;color:var(--t2);font-size:.85rem;cursor:pointer;text-decoration:underline;width:100%;padding:8px"><i class="fas fa-arrow-right"></i> عندي حساب — تسجيل الدخول</button>
+        <div id="newAccErr" style="color:var(--err);margin-top:4px;font-size:.85rem;min-height:1.2em"></div>
+    </div>
+</div>
+</div>
+
+<!-- ====== التطبيق ====== -->
+<div id="mainApp" class="hide">
+
+<!-- اشعار المصروفات -->
+<div id="expBanner" class="expense-banner hide">
+    <i class="fas fa-exclamation-triangle"></i>
+    <span>لم تُدخل المصروفات الشهرية — الارباح الصافية غير دقيقة</span>
+    <button onclick="showPage('expenses')">ادخال الان</button>
+    <button onclick="this.parentElement.classList.add('hide')" style="background:transparent;color:#92400e;text-decoration:underline;border:none">لاحقاً</button>
+</div>
+
+<!-- شريط الربح اليومي -->
+<div class="profit-bar" id="profitBar">
+    <div class="profit-item"><i class="fas fa-cash-register"></i> مبيعات اليوم: <span class="val" id="pSales">0</span></div>
+    <div class="profit-item pos"><i class="fas fa-arrow-up"></i> ربح اجمالي: <span class="val" id="pGross">0</span></div>
+    <div class="profit-item"><i class="fas fa-minus-circle"></i> مصروفات: <span class="val" id="pExp">0</span></div>
+    <div class="profit-item pos"><i class="fas fa-star"></i> صافي: <span class="val" id="pNet">0</span></div>
+    <div style="margin-right:auto;font-size:.75rem;color:#94a3b8" id="pDate"></div>
+</div>
+
+<!-- الشريط العلوي -->
+<div class="topbar">
+    <div style="display:flex;align-items:center;gap:8px">
+        <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+        <h1><i class="fas fa-store"></i> <span id="appShopName">فاتورة المصفوفة</span></h1>
+    </div>
+    <div class="topbar-r">
+        <div class="user-badge" id="curUserBadge"><i class="fas fa-user"></i> <span id="curUserName">المدير</span></div>
+        <span class="vbadge" id="vBadge">v3.0</span>
+        <button id="installBtn" class="hide" onclick="installApp()" title="تثبيت على سطح المكتب"><i class="fas fa-desktop"></i> تثبيت</button>
+        <button onclick="checkForUpdates()" title="التحقق من التحديثات"><i class="fas fa-sync-alt"></i></button>
+        <button onclick="exportAll()" title="نسخة احتياطية"><i class="fas fa-download"></i></button>
+        <button onclick="doLogout()" title="خروج"><i class="fas fa-sign-out-alt"></i></button>
+    </div>
+</div>
+
+<!-- شريط التحديث -->
+<div id="updateBanner" class="hide" style="background:#fef3c7;border-bottom:2px solid #f59e0b;padding:8px 16px;display:flex;align-items:center;gap:10px;font-size:.85rem;color:#92400e;position:sticky;top:48px;z-index:99">
+    <i class="fas fa-arrow-up" style="color:#f59e0b"></i>
+    <span id="updateMsg" style="flex:1">يتوفر تحديث جديد!</span>
+    <button onclick="doUpdate()" style="background:#f59e0b;color:#fff;border:none;padding:6px 14px;border-radius:6px;font-weight:700;cursor:pointer;font-size:.8rem">تحديث الان</button>
+    <button onclick="this.parentElement.classList.add('hide')" style="background:transparent;border:none;color:#92400e;text-decoration:underline;cursor:pointer;font-size:.8rem">لاحقاً</button>
+</div>
+
+<div class="side-overlay" id="sideOverlay" onclick="closeSidebar()"></div>
+<div class="layout">
+<!-- القائمة الجانبية -->
+<aside class="side" id="sidebar">
+    <button class="si-close" onclick="closeSidebar()" style="display:none"><i class="fas fa-times"></i></button>
+    <div class="si active" onclick="showPage('dash')"><i class="fas fa-tachometer-alt"></i> لوحة التحكم</div>
+    <div class="si" onclick="showPage('pos')"><i class="fas fa-cash-register"></i> نقطة البيع</div>
+    <div class="si" onclick="showPage('invoices')"><i class="fas fa-file-invoice"></i> الفواتير</div>
+    <div class="sdiv"></div>
+    <div class="si" onclick="showPage('products')"><i class="fas fa-boxes-stacked"></i> المنتجات</div>
+    <div class="si" onclick="showPage('customers')"><i class="fas fa-users"></i> الزبائن</div>
+    <div class="si" onclick="showPage('debts')"><i class="fas fa-hand-holding-usd"></i> الديون</div>
+    <div class="sdiv"></div>
+    <div class="si" onclick="showPage('expenses')"><i class="fas fa-receipt"></i> المصروفات</div>
+    <div class="si" onclick="showPage('reports')"><i class="fas fa-chart-bar"></i> التقارير</div>
+    <div class="si" onclick="showPage('smart')"><i class="fas fa-brain"></i> التحليل الذكي</div>
+    <div class="sdiv"></div>
+    <div class="si" onclick="showPage('settings')"><i class="fas fa-cog"></i> الاعدادات</div>
+    <div class="si" onclick="showPage('license')"><i class="fas fa-shield-alt"></i> الترخيص</div>
+</aside>
+
+<main class="main">
+
+<!-- ====== لوحة التحكم ====== -->
+<div id="pg-dash" class="page active">
+    <!-- التنبيهات -->
+    <div class="alerts-panel" id="alertsPanel"></div>
+    <!-- الاحصائيات -->
+    <div class="stats" id="dashStats"></div>
+    <!-- اخر الفواتير -->
+    <div class="card">
+        <div class="ch"><h2><i class="fas fa-clock"></i> اخر الفواتير</h2>
+            <button class="btn btn-p" style="font-size:.8rem;padding:6px 14px" onclick="showPage('pos')"><i class="fas fa-plus"></i> بيع جديد</button>
+        </div>
+        <div class="tw"><table><thead><tr><th>رقم</th><th>الزبون</th><th>التاريخ</th><th>المبلغ</th><th>الربح</th><th>الحالة</th><th>البائع</th></tr></thead>
+        <tbody id="dashRecent"></tbody></table></div>
+    </div>
+</div>
+
+<!-- ====== نقطة البيع ====== -->
+<div id="pg-pos" class="page">
+    <div class="card">
+        <div class="ch"><h2><i class="fas fa-cash-register"></i> نقطة البيع السريعة</h2></div>
+        <!-- ماسح الباركود -->
+        <div style="display:flex;gap:8px;margin-bottom:16px">
+            <div style="flex:1;position:relative">
+                <input type="text" id="barcodeInput" placeholder="امسح الباركود او ادخل الرقم..." style="width:100%;padding:12px 14px 12px 40px;border:2px solid var(--p);border-radius:10px;font-size:1rem" onkeydown="if(event.key==='Enter')scanBarcode()">
+                <i class="fas fa-barcode" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--p)"></i>
+            </div>
+            <button class="btn btn-p" onclick="openCamera()" title="مسح بالكاميرا" style="padding:12px 16px"><i class="fas fa-camera" style="font-size:1.2rem"></i></button>
+        </div>
+        <!-- الزبون -->
+        <div class="fr" style="margin-bottom:12px">
+            <div class="fg" style="margin:0"><label>الزبون</label>
+                <div style="display:flex;gap:6px">
+                    <div style="flex:1;position:relative">
+                        <input type="text" id="posCustomerInput" placeholder="اكتب اسم الزبون او اختر من القائمة..." style="width:100%;padding:10px 14px;border:2px solid var(--b);border-radius:8px" oninput="filterCustomerList()" onfocus="showCustomerDropdown()" autocomplete="off">
+                        <input type="hidden" id="posCustomer" value="">
+                        <div id="custDropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:#fff;border:2px solid var(--b);border-top:none;border-radius:0 0 8px 8px;max-height:200px;overflow-y:auto;z-index:50;box-shadow:0 4px 12px rgba(0,0,0,.1)"></div>
+                    </div>
+                    <button class="btn btn-o" onclick="quickAddCustomerFromPOS()" title="اضافة زبون جديد" style="padding:10px 12px;flex-shrink:0"><i class="fas fa-user-plus"></i></button>
+                </div>
+            </div>
+            <div class="fg" style="margin:0"><label>طريقة الدفع</label><select id="posPayment" onchange="onPaymentChange()">
+                <option value="نقدي">نقدي</option>
+                <option value="اجل">آجل (دين)</option>
+                <option value="بطاقة">بطاقة (Visa/Master)</option>
+                <option value="زين كاش">زين كاش</option>
+                <option value="كي كارد">كي كارد (Qi Card)</option>
+                <option value="تحويل">تحويل مصرفي</option>
+                <option value="مختلط">مختلط (نقدي + الكتروني)</option>
+            </select></div>
+        </div>
+        <!-- معلومات الدفع الالكتروني -->
+        <div id="ePayInfo" class="hide" style="margin-bottom:12px;padding:12px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px">
+            <div id="ePayContent"></div>
+        </div>
+        <!-- الدفع المختلط -->
+        <div id="mixedPayInfo" class="hide" style="margin-bottom:12px;padding:12px;background:#fef3c7;border:1px solid #fed7aa;border-radius:10px">
+            <div class="fr">
+                <div class="fg" style="margin:0"><label>المبلغ النقدي</label><input type="number" id="mixCash" step="250" inputmode="numeric" placeholder="0" oninput="calcMixRemain()"></div>
+                <div class="fg" style="margin:0"><label>المبلغ الالكتروني</label><input type="number" id="mixElec" readonly style="background:#f0f0f0"></div>
+            </div>
+            <p style="font-size:.8rem;color:var(--t2);margin-top:4px"><i class="fas fa-info-circle"></i> ادخل المبلغ النقدي وسيُحسب الباقي تلقائياً</p>
+        </div>
+        <!-- السلة -->
+        <div class="tw"><table><thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>الاجمالي</th><th></th></tr></thead>
+        <tbody id="posCart"></tbody></table></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:12px;background:var(--bg);border-radius:10px">
+            <div style="font-size:1.4rem;font-weight:700;color:var(--p)">الاجمالي: <span id="posTotal">0</span> <span id="posCurr"></span></div>
+            <div style="display:flex;gap:8px">
+                <button class="btn btn-s" onclick="completeSale()"><i class="fas fa-check"></i> اتمام البيع</button>
+                <button class="btn btn-o" onclick="clearCart()"><i class="fas fa-redo"></i> تفريغ</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ====== الفواتير ====== -->
+<div id="pg-invoices" class="page">
+    <div class="card">
+        <div class="ch"><h2><i class="fas fa-file-invoice"></i> الفواتير</h2></div>
+        <div class="sbar"><i class="fas fa-search"></i><input type="text" id="invSearch" placeholder="بحث..." oninput="renderInvoices()"></div>
+        <div class="tabs"><button class="tab active" onclick="invFilter='all';renderInvoices();actTab(this)">الكل</button><button class="tab" onclick="invFilter='paid';renderInvoices();actTab(this)">مدفوعة</button><button class="tab" onclick="invFilter='unpaid';renderInvoices();actTab(this)">غير مدفوعة</button><button class="tab" onclick="invFilter='partial';renderInvoices();actTab(this)">جزئية</button></div>
+        <div class="tw"><table><thead><tr><th>رقم</th><th>الزبون</th><th>التاريخ</th><th>المبلغ</th><th>المدفوع</th><th>الحالة</th><th>البائع</th><th>اجراء</th></tr></thead>
+        <tbody id="invList"></tbody></table></div>
+    </div>
+</div>
+
+<!-- ====== المنتجات ====== -->
+<div id="pg-products" class="page">
+    <div class="card">
+        <div class="ch"><h2><i class="fas fa-boxes-stacked"></i> المنتجات</h2>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="btn btn-p" onclick="openProductModal()"><i class="fas fa-plus"></i> اضافة يدوية</button>
+                <button class="btn btn-s" onclick="scanToAddProduct()"><i class="fas fa-barcode"></i> مسح باركود</button>
+                <button class="btn btn-o" onclick="document.getElementById('excelFileInput').click()"><i class="fas fa-file-excel"></i> استيراد Excel</button>
+                <button class="btn btn-o" onclick="exportProductsExcel()"><i class="fas fa-download"></i> تصدير</button>
+            </div></div>
+        <input type="file" id="excelFileInput" accept=".csv,.xlsx,.xls,.tsv,.txt" style="display:none" onchange="importExcelFile(event)">
+        <div class="sbar"><i class="fas fa-search"></i><input type="text" id="prodSearch" placeholder="بحث بالاسم او الباركود..." oninput="renderProducts()"></div>
+        <div class="tw"><table><thead><tr><th>المنتج</th><th>الباركود</th><th>المنشأ</th><th>الشراء</th><th>البيع</th><th>المخزون</th><th>الحالة</th><th>اجراء</th></tr></thead>
+        <tbody id="prodList"></tbody></table></div>
+    </div>
+</div>
+
+<!-- ====== الزبائن ====== -->
+<div id="pg-customers" class="page">
+    <div class="card">
+        <div class="ch"><h2><i class="fas fa-users"></i> الزبائن</h2>
+            <button class="btn btn-p" onclick="openCustModal()"><i class="fas fa-plus"></i> زبون جديد</button></div>
+        <div class="sbar"><i class="fas fa-search"></i><input type="text" id="custSearch" placeholder="بحث..." oninput="renderCustomers()"></div>
+        <div class="tw"><table><thead><tr><th>الاسم</th><th>الهاتف</th><th>الفواتير</th><th>المشتريات</th><th>الدرجة</th><th>اجراء</th></tr></thead>
+        <tbody id="custList"></tbody></table></div>
+    </div>
+</div>
+
+<!-- ====== الديون ====== -->
+<div id="pg-debts" class="page">
+    <div class="card">
+        <div class="ch"><h2><i class="fas fa-hand-holding-usd"></i> ادارة الديون</h2></div>
+        <div class="stats" id="debtStats"></div>
+        <div class="tabs"><button class="tab active" onclick="debtFilter='all';renderDebts();actTab(this)">الكل</button><button class="tab" onclick="debtFilter='normal';renderDebts();actTab(this)">عادي</button><button class="tab" onclick="debtFilter='late';renderDebts();actTab(this)">متأخر</button><button class="tab" onclick="debtFilter='critical';renderDebts();actTab(this)">حرج</button><button class="tab" onclick="debtFilter='hopeless';renderDebts();actTab(this)">ميؤوس</button></div>
+        <div class="tw"><table><thead><tr><th>الزبون</th><th>الهاتف</th><th>المبلغ</th><th>منذ</th><th>المستوى</th><th>التبليغات</th><th>اجراء</th></tr></thead>
+        <tbody id="debtList"></tbody></table></div>
+    </div>
+</div>
+
+<!-- ====== المصروفات ====== -->
+<div id="pg-expenses" class="page">
+    <div class="card">
+        <div class="ch"><h2><i class="fas fa-receipt"></i> المصروفات الشهرية</h2></div>
+        <p style="font-size:.85rem;color:var(--t2);margin-bottom:16px">هذه المصروفات تُقسم على 30 يوم لحساب الربح الصافي اليومي</p>
+        <form onsubmit="saveExpenses(event)">
+            <div class="fr">
+                <div class="fg"><label><i class="fas fa-home"></i> ايجار المحل</label><input type="number" id="exRent" step="1000" min="0"></div>
+                <div class="fg"><label><i class="fas fa-bolt"></i> الكهرباء</label><input type="number" id="exElec" step="1000" min="0"></div>
+            </div>
+            <div class="fr">
+                <div class="fg"><label><i class="fas fa-tint"></i> الماء</label><input type="number" id="exWater" step="1000" min="0"></div>
+                <div class="fg"><label><i class="fas fa-users"></i> رواتب العمال</label><input type="number" id="exSalary" step="1000" min="0"></div>
+            </div>
+            <div class="fg"><label><i class="fas fa-ellipsis-h"></i> مستلزمات اخرى</label><input type="number" id="exOther" step="1000" min="0"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:12px;background:var(--bg);border-radius:8px">
+                <div><span style="font-size:.85rem">المجموع الشهري:</span> <strong id="exTotal" style="font-size:1.2rem;color:var(--p)">0</strong> <span id="exCurr"></span></div>
+                <div><span style="font-size:.85rem">اليومي:</span> <strong id="exDaily" style="font-size:1.1rem;color:var(--s)">0</strong></div>
+            </div>
+            <button type="submit" class="btn btn-p" style="margin-top:12px"><i class="fas fa-save"></i> حفظ المصروفات</button>
+        </form>
+    </div>
+</div>
+
+<!-- ====== التقارير ====== -->
+<div id="pg-reports" class="page">
+    <div class="card">
+        <div class="ch"><h2><i class="fas fa-chart-bar"></i> التقارير</h2></div>
+        <div class="fr" style="margin-bottom:12px">
+            <div class="fg"><label>من</label><input type="date" id="repFrom"></div>
+            <div class="fg"><label>الى</label><input type="date" id="repTo"></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:16px">
+            <button class="btn btn-p" onclick="genReport()"><i class="fas fa-chart-bar"></i> عرض</button>
+            <button class="btn btn-s" onclick="exportCSV()"><i class="fas fa-file-csv"></i> تصدير</button>
+        </div>
+        <div id="repResults"></div>
+    </div>
+</div>
+
+<!-- ====== التحليل الذكي ====== -->
+<div id="pg-smart" class="page">
+    <div class="card">
+        <div class="ch"><h2><i class="fas fa-brain"></i> التحليل الذكي</h2></div>
+        <div class="tabs">
+            <button class="tab active" onclick="smartTab='products';renderSmart();actTab(this)">تحليل المنتجات</button>
+            <button class="tab" onclick="smartTab='origins';renderSmart();actTab(this)">المناشئ</button>
+            <button class="tab" onclick="smartTab='predictions';renderSmart();actTab(this)">التوقعات</button>
+            <button class="tab" onclick="smartTab='loyal';renderSmart();actTab(this)">الزبائن الاوفياء</button>
+        </div>
+        <div id="smartResults"></div>
+    </div>
+</div>
+
+<!-- ====== الاعدادات ====== -->
+<div id="pg-settings" class="page">
+    <div class="card">
+        <div class="ch"><h2><i class="fas fa-cog"></i> الاعدادات</h2></div>
+        <div class="tabs">
+            <button class="tab active" onclick="setTab='shop';renderSettings();actTab(this)">المتجر</button>
+            <button class="tab" onclick="setTab='payment';renderSettings();actTab(this)">الدفع الالكتروني</button>
+            <button class="tab" onclick="setTab='users';renderSettings();actTab(this)">المستخدمين</button>
+            <button class="tab" onclick="setTab='backup';renderSettings();actTab(this)">النسخ الاحتياطي</button>
+        </div>
+        <div id="settingsContent"></div>
+    </div>
+</div>
+
+<!-- ====== الترخيص ====== -->
+<div id="pg-license" class="page">
+    <div class="card">
+        <div class="ch"><h2><i class="fas fa-shield-alt"></i> الترخيص</h2></div>
+        <div id="licenseContent"></div>
+    </div>
+</div>
+
+</main>
+</div>
+
+<!-- شريط التنقل السفلي (موبايل) -->
+<div class="bottom-nav" id="bottomNav">
+    <div class="bottom-nav-items">
+        <button class="bnav active" onclick="showPage('dash');activateBnav(this)"><i class="fas fa-tachometer-alt"></i><span>الرئيسية</span></button>
+        <button class="bnav" onclick="showPage('pos');activateBnav(this)"><i class="fas fa-cash-register"></i><span>البيع</span></button>
+        <button class="bnav" onclick="showPage('products');activateBnav(this)"><i class="fas fa-boxes-stacked"></i><span>المنتجات</span></button>
+        <button class="bnav" onclick="showPage('invoices');activateBnav(this)"><i class="fas fa-file-invoice"></i><span>الفواتير</span></button>
+        <button class="bnav" onclick="showPage('customers');activateBnav(this)"><i class="fas fa-users"></i><span>الزبائن</span></button>
+        <button class="bnav" onclick="toggleSidebar()"><i class="fas fa-ellipsis-h"></i><span>المزيد</span></button>
+    </div>
+</div>
+</div>
+
+<!-- شاشة الترخيص الاولية -->
+<div id="licenseGate" class="hide" style="min-height:100vh;background:linear-gradient(135deg,#0f172a,#1e3a5f);display:flex;align-items:center;justify-content:center;padding:20px">
+    <div style="background:#fff;border-radius:20px;padding:40px;max-width:520px;width:100%;box-shadow:0 10px 25px rgba(0,0,0,.15)">
+        <div style="text-align:center">
+            <i class="fas fa-shield-alt" style="font-size:3rem;color:#6366f1;margin-bottom:12px"></i>
+            <h2 style="color:#6366f1;margin-bottom:4px">فاتورة المصفوفة الذكية</h2>
+            <p style="color:#64748b;margin-bottom:16px;font-size:.9rem">النسخة 2.0 — نظام نقاط البيع الذكي</p>
+        </div>
+        <!-- تبويبات -->
+        <div style="display:flex;gap:4px;margin-bottom:16px">
+            <button id="gTabActivate" onclick="gateTab('activate')" style="flex:1;padding:10px;border:2px solid #6366f1;background:#6366f1;color:#fff;border-radius:8px;font-weight:700;cursor:pointer;font-size:.85rem"><i class="fas fa-key"></i> لدي مفتاح</button>
+            <button id="gTabBuy" onclick="gateTab('buy')" style="flex:1;padding:10px;border:2px solid #e2e8f0;background:#fff;color:#334155;border-radius:8px;font-weight:700;cursor:pointer;font-size:.85rem"><i class="fas fa-shopping-cart"></i> شراء ترخيص</button>
+            <button id="gTabTrial" onclick="gateTab('trial')" style="flex:1;padding:10px;border:2px solid #e2e8f0;background:#fff;color:#334155;border-radius:8px;font-weight:700;cursor:pointer;font-size:.85rem"><i class="fas fa-clock"></i> تجربة مجانية</button>
+        </div>
+
+        <!-- تبويب: لدي مفتاح -->
+        <div id="gPanelActivate">
+            <div style="text-align:right;margin-bottom:12px">
+                <label style="display:block;margin-bottom:4px;font-weight:600;font-size:.85rem">رقم هاتفك:</label>
+                <input type="tel" id="gatePhone" placeholder="07xxxxxxxxx" maxlength="16" style="width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:8px;font-size:1rem;direction:ltr;text-align:center" inputmode="tel">
+            </div>
+            <div style="text-align:right;margin-bottom:12px">
+                <label style="display:block;margin-bottom:4px;font-weight:600;font-size:.85rem">مفتاح التفعيل:</label>
+                <input type="text" id="gateKeyInput" placeholder="الصق المفتاح هنا" style="width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:8px;font-size:1rem;text-align:center;direction:ltr;font-size:.8rem" autocomplete="off">
+                <p id="gateKeyErr" style="color:#ef4444;font-size:.8rem;margin-top:4px;min-height:1.2em"></p>
+            </div>
+            <button onclick="activateKey()" style="width:100%;padding:12px;background:#6366f1;color:#fff;border:none;border-radius:8px;font-size:1rem;font-weight:700;cursor:pointer"><i class="fas fa-check-circle"></i> تفعيل</button>
+        </div>
+
+        <!-- تبويب: شراء ترخيص -->
+        <div id="gPanelBuy" style="display:none">
+            <div style="background:#f0fdf4;border:2px solid #86efac;border-radius:12px;padding:16px;text-align:center;margin-bottom:16px">
+                <p style="font-size:1.5rem;font-weight:700;color:#059669">60,000 <span style="font-size:.9rem">د.ع</span> <span style="font-size:.8rem;color:#6366f1">(≈ $40)</span></p>
+                <p style="font-size:.85rem;color:#64748b">ترخيص دائم — تحديثات مجانية — دعم فني</p>
+            </div>
+            <p style="font-weight:700;margin-bottom:10px;font-size:.9rem"><i class="fas fa-wallet" style="color:#6366f1"></i> اختر طريقة الدفع:</p>
+            <!-- ازرار طرق الدفع -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+                <button onclick="showBuyMethod('zaincash')" id="bmZaincash" style="padding:14px;border:2px solid #e2e8f0;background:#fff;border-radius:10px;cursor:pointer;text-align:center;transition:.2s">
+                    <div style="font-size:1.5rem;margin-bottom:4px;color:#0066FF"><i class="fas fa-mobile-alt"></i></div>
+                    <div style="font-weight:700;font-size:.85rem;color:#0f172a">زين كاش</div>
+                    <div style="font-size:.75rem;color:#64748b">ZainCash</div>
+                </button>
+                <button onclick="showBuyMethod('qicard')" id="bmQicard" style="padding:14px;border:2px solid #e2e8f0;background:#fff;border-radius:10px;cursor:pointer;text-align:center;transition:.2s">
+                    <div style="font-size:1.5rem;margin-bottom:4px;color:#E31937"><i class="fas fa-credit-card"></i></div>
+                    <div style="font-weight:700;font-size:.85rem;color:#0f172a">كي كارد</div>
+                    <div style="font-size:.75rem;color:#64748b">Qi Card</div>
+                </button>
+                <button onclick="showBuyMethod('visa')" id="bmVisa" style="padding:14px;border:2px solid #e2e8f0;background:#fff;border-radius:10px;cursor:pointer;text-align:center;transition:.2s">
+                    <div style="font-size:1.5rem;margin-bottom:4px;color:#1a1f71"><i class="fab fa-cc-visa"></i> <i class="fab fa-cc-mastercard" style="color:#eb001b"></i></div>
+                    <div style="font-weight:700;font-size:.85rem;color:#0f172a">Visa / Mastercard</div>
+                    <div style="font-size:.75rem;color:#64748b">بطاقة دولية</div>
+                </button>
+                <button onclick="showBuyMethod('bank')" id="bmBank" style="padding:14px;border:2px solid #e2e8f0;background:#fff;border-radius:10px;cursor:pointer;text-align:center;transition:.2s">
+                    <div style="font-size:1.5rem;margin-bottom:4px;color:#6366f1"><i class="fas fa-university"></i></div>
+                    <div style="font-weight:700;font-size:.85rem;color:#0f172a">تحويل مصرفي</div>
+                    <div style="font-size:.75rem;color:#64748b">حوالة بنكية</div>
+                </button>
+            </div>
+            <!-- تفاصيل طريقة الدفع المختارة -->
+            <div id="buyMethodDetails"></div>
+        </div>
+
+        <!-- تبويب: تجربة مجانية -->
+        <div id="gPanelTrial" style="display:none;text-align:center">
+            <div style="background:#f0fdf4;border-radius:12px;padding:24px;margin-bottom:16px">
+                <i class="fas fa-gift" style="font-size:2.5rem;color:#10b981;margin-bottom:10px"></i>
+                <h3 style="color:#059669;margin-bottom:6px">30 يوم مجاناً!</h3>
+                <p style="font-size:.85rem;color:#64748b">جرّب كل المميزات بدون قيود — بدون بطاقة — بدون التزام</p>
+            </div>
+            <button onclick="startTrial()" style="width:100%;padding:14px;background:#10b981;color:#fff;border:none;border-radius:8px;font-size:1.1rem;font-weight:700;cursor:pointer"><i class="fas fa-rocket"></i> ابدأ التجربة المجانية</button>
+        </div>
+    </div>
+</div>
+
+<!-- النوافذ المنبثقة -->
+<div class="modal-o" id="productModal"><div class="modal"><div class="mh"><h3><i class="fas fa-box"></i> <span id="prodModalTitle">منتج جديد</span></h3><button class="mx" onclick="closeM('productModal')">&times;</button></div><div class="mb" id="prodModalBody"></div><div class="mf"><button class="btn btn-p" onclick="saveProduct()"><i class="fas fa-save"></i> حفظ</button><button class="btn btn-o" onclick="closeM('productModal')">الغاء</button></div></div></div>
+<div class="modal-o" id="custModal"><div class="modal"><div class="mh"><h3><i class="fas fa-user-plus"></i> <span id="custModalTitle">زبون جديد</span></h3><button class="mx" onclick="closeM('custModal')">&times;</button></div><div class="mb" id="custModalBody"></div><div class="mf"><button class="btn btn-p" onclick="saveCust()"><i class="fas fa-save"></i> حفظ</button><button class="btn btn-o" onclick="closeM('custModal')">الغاء</button></div></div></div>
+<div class="modal-o" id="invViewModal"><div class="modal" style="max-width:850px"><div class="mh"><h3><i class="fas fa-file-invoice"></i> الفاتورة</h3><div style="display:flex;gap:6px"><button class="btn btn-p" style="font-size:.8rem" onclick="printInv('receipt')" title="طباعة رول (كاشير)"><i class="fas fa-receipt"></i> رول</button><button class="btn btn-o" style="font-size:.8rem" onclick="printInv('a4')" title="طباعة A4"><i class="fas fa-print"></i> A4</button><button class="mx" onclick="closeM('invViewModal')">&times;</button></div></div><div class="mb" id="invViewBody"></div></div></div>
+<div class="modal-o" id="payModal"><div class="modal" style="max-width:400px"><div class="mh"><h3><i class="fas fa-money-bill-wave"></i> تسجيل دفعة</h3><button class="mx" onclick="closeM('payModal')">&times;</button></div><div class="mb" id="payModalBody"></div><div class="mf"><button class="btn btn-s" onclick="recordPay()"><i class="fas fa-check"></i> تسجيل</button><button class="btn btn-o" onclick="closeM('payModal')">الغاء</button></div></div></div>
+<div class="modal-o" id="cameraModal"><div class="modal" style="max-width:500px"><div class="mh"><h3><i class="fas fa-camera"></i> مسح الباركود</h3><button class="mx" onclick="closeCamera()">&times;</button></div><div class="mb" style="text-align:center">
+<div style="position:relative;display:inline-block;width:100%">
+    <video id="camVideo" style="width:100%;border-radius:8px;background:#000" autoplay playsinline></video>
+    <div id="scanOverlay" style="position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none">
+        <div style="position:absolute;top:50%;left:10%;right:10%;height:2px;background:red;box-shadow:0 0 8px red;animation:scanline 2s ease-in-out infinite"></div>
+        <div style="position:absolute;top:30%;left:10%;right:10%;bottom:30%;border:2px solid rgba(99,102,241,0.7);border-radius:8px"></div>
+    </div>
+    <canvas id="camCanvas" style="display:none"></canvas>
+</div>
+<p style="margin-top:8px;font-size:.9rem;color:var(--p);font-weight:600"><i class="fas fa-crosshairs"></i> وجّه الكاميرا نحو الباركود</p>
+<p id="camStatus" style="font-size:.8rem;color:var(--t2);margin-top:4px">جاري البحث...</p>
+<style>@keyframes scanline{0%,100%{top:30%}50%{top:68%}}</style>
+</div></div></div>
+
+<script>
+// ========== الثوابت ==========
+const V='3.0.0';
+const UPDATE_CHECK_URL='https://almasfoufaakademy.com/downloads/invoice_version.json';
+const K={cfg:'msi_cfg',prod:'msi_prod',cust:'msi_cust',inv:'msi_inv',exp:'msi_exp',users:'msi_users',cnt:'msi_cnt',sales:'msi_sales',lic:'msi_lic',emp:'msi_emp',att:'msi_att',adv:'msi_adv'};
+const TRIAL_DAYS=30;
+const CONTACT_PHONES=['07808923210','07725786161'];
+const LICENSE_PRICE='60,000';
+// ===== الترخيص: توقيع رقمي — البرنامج يحمل المفتاح العام فقط فيتحقق ولا يستطيع الاصدار =====
+const LIC_PUB='';
+const licPhone=p=>{p=String(p).replace(/\D/g,'');if(p.startsWith('964'))p=p.slice(3);if(p.startsWith('0'))p=p.slice(1);return p};
+const b64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function verifyLicenseKey(key,phone){
+    try{const [tag,pl,sig]=String(key).trim().split('.');if(tag!=='MTRX3'||!LIC_PUB||!crypto.subtle)return false;
+        if(new TextDecoder().decode(b64u(pl)).split('|')[0]!==licPhone(phone))return false;
+        const pub=await crypto.subtle.importKey('raw',b64u(LIC_PUB),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+        return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pub,b64u(sig),b64u(pl))}
+    catch{return false}
+}
+// عند كل تشغيل: ترخيص «دائم» بلا توقيع صحيح يُلغى (يمنع كتابته يدوياً في المتصفح)
+async function reverifyLicense(){const lic=getLic();if(crypto.subtle&&lic&&lic.type==='full'&&!(await verifyLicenseKey(lic.key,lic.phone))){localStorage.removeItem(K.lic);location.reload()}}
+// ===== عرض تفاصيل طريقة الدفع =====
+let _buyAccount='';
+function copyAccount(){
+    navigator.clipboard.writeText(_buyAccount).then(()=>{
+        const btn=document.getElementById('copyAccBtn');
+        if(btn){btn.innerHTML='<i class="fas fa-check"></i> تم';setTimeout(()=>{btn.innerHTML='<i class="fas fa-copy"></i> نسخ'},1500)}
+    }).catch(()=>{});
+}
+function showBuyMethod(type){
+    // تمييز الزر المختار
+    ['Zaincash','Qicard','Visa','Bank'].forEach(b=>{
+        const el=document.getElementById('bm'+b);
+        if(el)el.style.borderColor=el.id==='bm'+type.charAt(0).toUpperCase()+type.slice(1)?'#6366f1':'#e2e8f0';
+    });
+    document.getElementById('bmZaincash').style.borderColor=type==='zaincash'?'#0066FF':'#e2e8f0';
+    document.getElementById('bmQicard').style.borderColor=type==='qicard'?'#E31937':'#e2e8f0';
+    document.getElementById('bmVisa').style.borderColor=type==='visa'?'#1a1f71':'#e2e8f0';
+    document.getElementById('bmBank').style.borderColor=type==='bank'?'#6366f1':'#e2e8f0';
+    const ph1=CONTACT_PHONES[0],ph2=CONTACT_PHONES[1];
+    const methods={
+        zaincash:{
+            icon:'fas fa-mobile-alt',color:'#0066FF',title:'زين كاش — ZainCash',
+            account:ph1,
+            steps:[
+                'افتح تطبيق زين كاش على هاتفك',
+                'اختر "تحويل الى رقم"',
+                'ادخل الرقم: <b dir="ltr">'+ph1+'</b>',
+                'المبلغ: <b>'+LICENSE_PRICE+' د.ع</b>',
+                'في الملاحظات اكتب: <b>فاتورة المصفوفة</b>',
+                'بعد التحويل، ارسل لنا صورة الوصل عبر واتساب'
+            ]
+        },
+        qicard:{
+            icon:'fas fa-credit-card',color:'#E31937',title:'كي كارد — Qi Card',
+            account:ph1,
+            steps:[
+                'افتح تطبيق كي كارد',
+                'اختر "تحويل الى رقم هاتف" او "تحويل الى بطاقة"',
+                'ادخل الرقم: <b dir="ltr">'+ph1+'</b>',
+                'المبلغ: <b>'+LICENSE_PRICE+' د.ع</b>',
+                'في الملاحظات اكتب: <b>فاتورة المصفوفة</b>',
+                'بعد التحويل، ارسل لنا صورة الوصل عبر واتساب'
+            ]
+        },
+        visa:{
+            icon:'fab fa-cc-visa',color:'#1a1f71',title:'Visa / Mastercard',
+            account:null,
+            steps:[
+                'الدفع بالبطاقة الدولية متاح عبر التحويل البنكي',
+                'تواصل معنا عبر واتساب لتزويدك بتفاصيل الحساب',
+                'او يمكنك التحويل عبر اي من الطرق الاخرى المتاحة'
+            ]
+        },
+        bank:{
+            icon:'fas fa-university',color:'#6366f1',title:'تحويل مصرفي',
+            account:null,
+            steps:[
+                'تواصل معنا عبر واتساب لتزويدك ببيانات الحساب المصرفي',
+                'المبلغ: <b>'+LICENSE_PRICE+' د.ع</b>',
+                'بعد التحويل، ارسل لنا صورة الوصل وسيتم ارسال مفتاح التفعيل فوراً'
+            ]
+        }
+    };
+    const m=methods[type];if(!m)return;
+    _buyAccount=m.account||'';
+    let html='<div style="background:#f8fafc;border-radius:10px;padding:16px;border:2px solid '+m.color+'22">';
+    html+='<h4 style="color:'+m.color+';margin-bottom:12px;font-size:1rem"><i class="'+m.icon+'"></i> '+m.title+'</h4>';
+    if(m.account){
+        html+='<div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">';
+        html+='<span dir="ltr" style="font-size:1.1rem;font-weight:700;letter-spacing:1px">'+m.account+'</span>';
+        html+='<button id="copyAccBtn" onclick="copyAccount()" style="background:'+m.color+';color:#fff;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:.8rem"><i class="fas fa-copy"></i> نسخ</button>';
+        html+='</div>';
+    }
+    html+='<div style="margin-bottom:14px">';
+    html+='<p style="font-weight:700;font-size:.85rem;margin-bottom:8px;color:#334155"><i class="fas fa-list-ol"></i> الخطوات:</p>';
+    html+='<ol style="margin:0;padding:0 20px;font-size:.85rem;color:#475569;line-height:2">';
+    m.steps.forEach(s=>html+='<li>'+s+'</li>');
+    html+='</ol></div>';
+    // ازرار التواصل
+    html+='<div style="display:flex;gap:8px;flex-wrap:wrap">';
+    html+='<a href="https://wa.me/964'+ph1+'?text='+encodeURIComponent('السلام عليكم — اريد شراء ترخيص فاتورة المصفوفة ('+type+')')+'" target="_blank" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;background:#25d366;color:#fff;border-radius:8px;text-decoration:none;font-weight:700;font-size:.85rem"><i class="fab fa-whatsapp"></i> واتساب 1</a>';
+    html+='<a href="https://wa.me/964'+ph2+'?text='+encodeURIComponent('السلام عليكم — اريد شراء ترخيص فاتورة المصفوفة ('+type+')')+'" target="_blank" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;background:#25d366;color:#fff;border-radius:8px;text-decoration:none;font-weight:700;font-size:.85rem"><i class="fab fa-whatsapp"></i> واتساب 2</a>';
+    html+='</div>';
+    html+='<p style="text-align:center;font-size:.8rem;color:#94a3b8;margin-top:10px"><i class="fas fa-info-circle"></i> بعد التحويل سيتم ارسال مفتاح التفعيل خلال دقائق</p>';
+    html+='</div>';
+    document.getElementById('buyMethodDetails').innerHTML=html;
+}
+
+// ========== التخزين ==========
+const L=k=>{try{return JSON.parse(localStorage.getItem(K[k]))}catch{return null}};
+const S=(k,v)=>{const old=localStorage.getItem(K[k]);if(Array.isArray(v))v.forEach(x=>{if(x&&typeof x==='object'&&!x.id)x.id=gid()});localStorage.setItem(K[k],JSON.stringify(v));if(window.SYNC)SYNC.touch(k,old,v)};
+
+// ========== البيانات ==========
+let cfg=L('cfg'),products=L('prod')||[],customers=L('cust')||[],invoices=L('inv')||[],
+    expenses=L('exp')||{rent:0,elec:0,water:0,salary:0,other:0,entered:false},
+    users=L('users')||[],cnt=parseInt(localStorage.getItem(K.cnt))||1,
+    salesLog=L('sales')||[];
+let cart=[],invFilter='all',debtFilter='all',smartTab='products',setTab='shop',curUser=null;
+
+// ========== معالج التثبيت ==========
+let wizPage=1,selectedType='';
+document.querySelectorAll('.type-card').forEach(c=>{
+    c.onclick=()=>{document.querySelectorAll('.type-card').forEach(x=>x.classList.remove('selected'));c.classList.add('selected');selectedType=c.dataset.type}
+});
+
+function wizNext(){
+    if(wizPage===1&&!selectedType){toast('اختر نوع النشاط','er');return}
+    if(wizPage===2&&!document.getElementById('wShopName').value.trim()){toast('ادخل اسم المتجر','er');return}
+    if(wizPage===4){
+        const n=document.getElementById('wAdminName').value.trim();
+        const p=document.getElementById('wAdminPass').value;
+        const p2=document.getElementById('wAdminPass2').value;
+        if(!n){toast('ادخل اسم المدير','er');return}
+        if(p.length<4){toast('كلمة المرور 4 خانات على الاقل','er');return}
+        if(p!==p2){toast('كلمتا المرور غير متطابقتين','er');return}
+        finishSetup(n,p);return;
+    }
+    wizPage++;showWizPage();
+}
+function wizPrev(){if(wizPage>1){wizPage--;showWizPage()}}
+function showWizPage(){
+    document.querySelectorAll('.wiz-page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('wiz'+wizPage).classList.add('active');
+    document.querySelectorAll('.wiz-step').forEach((s,i)=>{s.className='wiz-step';if(i+1<wizPage)s.classList.add('done');if(i+1===wizPage)s.classList.add('active')});
+    document.getElementById('wizPrev').style.visibility=wizPage>1?'visible':'hidden';
+    document.getElementById('wizNext').innerHTML=wizPage===4?'<i class="fas fa-check"></i> انهاء التثبيت':'التالي <i class="fas fa-arrow-left"></i>';
+}
+
+function finishSetup(adminName,adminPass){
+    cfg={
+        type:selectedType,
+        shop:document.getElementById('wShopName').value.trim(),
+        phone:document.getElementById('wShopPhone').value.trim(),
+        address:document.getElementById('wShopAddr').value.trim(),
+        currency:document.getElementById('wCurrency').value,
+        prefix:document.getElementById('wPrefix').value.trim()||'فت-',
+        footerNote:'شكرا لتعاملكم معنا',
+        safetyDays:3,
+        installed:true
+    };
+    expenses={
+        rent:+document.getElementById('wRent').value||0,
+        elec:+document.getElementById('wElec').value||0,
+        water:+document.getElementById('wWater').value||0,
+        salary:+document.getElementById('wSalary').value||0,
+        other:+document.getElementById('wOther').value||0,
+        entered:(+document.getElementById('wRent').value||0)+(+document.getElementById('wElec').value||0)+(+document.getElementById('wSalary').value||0)>0
+    };
+    users=[{id:gid(),name:adminName,pin:hashPin(adminPass),role:'admin',created:new Date().toISOString()}];
+    S('cfg',cfg);S('exp',expenses);S('users',users);
+    showLogin();
+}
+
+// ========== تسجيل الدخول ==========
+function showLogin(){
+    document.getElementById('setupWizard').classList.add('hide');
+    document.getElementById('setupWizard').style.display='none';
+    document.getElementById('loginScreen').classList.remove('hide');
+    document.getElementById('loginScreen').style.display='flex';
+    document.getElementById('mainApp').classList.add('hide');
+    // اذا يوجد حساب — اظهر نموذج الدخول
+    if(cfg&&cfg.installed&&users.length>0){
+        showLoginForm();
+    }else{
+        // لا يوجد حساب — اظهر انشاء حساب جديد مباشرة
+        showNewAccountSetup();
+    }
+}
+function showLoginForm(){
+    document.getElementById('loginForm').style.display='block';
+    document.getElementById('newAccountForm').style.display='none';
+    document.getElementById('loginSubtitle').textContent='ادخل اسمك ورمز الدخول';
+    if(cfg&&cfg.shop){
+        document.getElementById('loginShopName').textContent=cfg.shop;
+        document.getElementById('loginShopName').style.display='block';
+    }else{
+        document.getElementById('loginShopName').style.display='none';
+    }
+    const sel=document.getElementById('loginUser');
+    sel.innerHTML='<option value="">-- اختر اسمك --</option>'+users.map(u=>`<option value="${u.id}">${u.name} (${u.role==='admin'?'مدير':'بائع'})</option>`).join('');
+    // اذا مستخدم واحد فقط — اختره تلقائياً
+    if(users.length===1)sel.value=users[0].id;
+    document.getElementById('loginPin').value='';
+    document.getElementById('loginErr').textContent='';
+}
+function showNewAccountSetup(){
+    document.getElementById('loginForm').style.display='none';
+    document.getElementById('newAccountForm').style.display='block';
+    document.getElementById('loginSubtitle').textContent='انشئ حسابك وابدأ العمل';
+    document.getElementById('newAccErr').textContent='';
+}
+function quickCreateAccount(){
+    const shop=document.getElementById('qaShopName').value.trim();
+    const phone=document.getElementById('qaPhone').value.trim();
+    const name=document.getElementById('qaAdminName').value.trim();
+    const pass=document.getElementById('qaAdminPass').value;
+    const pass2=document.getElementById('qaAdminPass2').value;
+    const err=document.getElementById('newAccErr');
+    if(!shop){err.textContent='ادخل اسم المتجر';return}
+    if(!name){err.textContent='ادخل اسم المدير';return}
+    if(pass.length<4){err.textContent='كلمة المرور 4 خانات على الاقل';return}
+    if(pass!==pass2){err.textContent='كلمتا المرور غير متطابقتين';return}
+    // انشاء الحساب مباشرة
+    cfg={type:document.getElementById('qaType').value,shop:shop,phone:phone,address:'',currency:'د.ع',prefix:'فت-',footerNote:'شكرا لتعاملكم معنا',safetyDays:3,installed:true};
+    expenses={rent:0,elec:0,water:0,salary:0,other:0,entered:false};
+    users=[{id:gid(),name:name,pin:hashPin(pass),role:'admin',created:new Date().toISOString()}];
+    S('cfg',cfg);S('exp',expenses);S('users',users);
+    // دخول مباشر بدون اعادة تسجيل
+    curUser=users[0];
+    toast('تم انشاء الحساب بنجاح — مرحباً '+name+'!','ok');
+    startApp();
+}
+function doLogin(){
+    const uid=document.getElementById('loginUser').value;
+    const pin=document.getElementById('loginPin').value;
+    if(!uid){document.getElementById('loginErr').textContent='اختر اسمك';return}
+    const u=users.find(x=>x.id===uid);
+    if(!checkPin(u,pin)){document.getElementById('loginErr').textContent='رمز الدخول خاطئ';return}
+    curUser=u;startApp();
+}
+function doLogout(){curUser=null;showLogin()}
+
+// ========== بدء التطبيق ==========
+function startApp(){
+    document.getElementById('loginScreen').classList.add('hide');
+    document.getElementById('setupWizard').classList.add('hide');
+    document.getElementById('mainApp').classList.remove('hide');
+    document.getElementById('appShopName').textContent=cfg.shop;
+    document.getElementById('curUserName').textContent=curUser.name;
+    // اخفاء خيارات المدير للبائعين
+    document.querySelectorAll('.si').forEach(s=>{
+        const t=s.textContent.trim();
+        if(curUser.role!=='admin'&&(t==='الاعدادات'||t==='التحليل الذكي'))s.style.display='none';
+        else s.style.display='';
+    });
+    // فحص التحديثات تلقائياً
+    setTimeout(checkForUpdates,2000);
+    // تنبيه الترخيص التجريبي
+    const _td=trialDaysLeft();
+    if(_td>=0&&_td<=7)toast('تنبيه: متبقي '+_td+' يوم على انتهاء الفترة التجريبية — فعّل الترخيص من صفحة الترخيص','warn');
+    // اشعار المصروفات
+    if(!expenses.entered)document.getElementById('expBanner').classList.remove('hide');
+    else document.getElementById('expBanner').classList.add('hide');
+    refreshDropdowns();
+    showPage('dash');
+    updateProfitBar();
+}
+
+// ========== التنقل ==========
+function toggleSidebar(){
+    const side=document.getElementById('sidebar');
+    const ov=document.getElementById('sideOverlay');
+    if(side.classList.contains('open')){closeSidebar()}
+    else{side.classList.add('open');ov.classList.add('show')}
+}
+function closeSidebar(){
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sideOverlay').classList.remove('show');
+}
+function activateBnav(btn){
+    document.querySelectorAll('.bnav').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+}
+function showPage(pg){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    const el=document.getElementById('pg-'+pg);if(el)el.classList.add('active');
+    document.querySelectorAll('.si').forEach(s=>s.classList.remove('active'));
+    document.querySelectorAll('.si').forEach(s=>{if(s.getAttribute('onclick')&&s.getAttribute('onclick').includes("'"+pg+"'"))s.classList.add('active')});
+    // تحديث شريط التنقل السفلي
+    const bnavMap={dash:0,pos:1,products:2,invoices:3,customers:4};
+    document.querySelectorAll('.bnav').forEach((b,i)=>b.classList.toggle('active',i===bnavMap[pg]));
+    // اغلاق القائمة الجانبية على الموبايل
+    closeSidebar();
+    if(pg==='dash')renderDash();
+    else if(pg==='products')renderProducts();
+    else if(pg==='customers')renderCustomers();
+    else if(pg==='invoices')renderInvoices();
+    else if(pg==='debts')renderDebts();
+    else if(pg==='expenses')loadExpenses();
+    else if(pg==='reports'){}
+    else if(pg==='smart')renderSmart();
+    else if(pg==='settings')renderSettings();
+    else if(pg==='license')renderLicense();
+    else if(pg==='pos')initPOS();
+}
+function actTab(btn){btn.parentElement.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active')}
+function openM(id){document.getElementById(id).classList.add('show')}
+function closeM(id){document.getElementById(id).classList.remove('show')}
+function toast(m,t='ok'){const e=document.createElement('div');e.className='toast '+t;e.innerHTML='<i class="fas fa-'+(t==='ok'?'check-circle':t==='er'?'exclamation-circle':t==='wr'?'exclamation-triangle':'info-circle')+'"></i> '+m;document.body.appendChild(e);setTimeout(()=>e.remove(),3000)}
+
+// ========== ادوات ==========
+function gid(){return Date.now().toString(36)+Math.random().toString(36).substr(2,6)}
+function fnum(n){return n==null?'0':Number(n).toLocaleString('en-US')}
+function today(){return new Date().toISOString().split('T')[0]}
+function daysBetween(d1,d2){return Math.floor((new Date(d2)-new Date(d1))/864e5)}
+function refreshDropdowns(){
+    // posCustomer اصبح hidden input — لا حاجة لتعبئة select
+}
+
+// ===== بحث واختيار الزبون في نقطة البيع =====
+function filterCustomerList(){
+    const q=document.getElementById('posCustomerInput').value.trim().toLowerCase();
+    const dd=document.getElementById('custDropdown');
+    // اعادة تعيين الزبون المختار عند الكتابة
+    document.getElementById('posCustomer').value='';
+    if(!q){dd.style.display='none';return}
+    const matches=customers.filter(c=>c.name.toLowerCase().includes(q)||(c.phone&&c.phone.includes(q)));
+    if(matches.length===0){
+        dd.innerHTML=`<div style="padding:10px;font-size:.85rem;color:var(--t2);text-align:center"><i class="fas fa-info-circle"></i> لا يوجد زبون بهذا الاسم<br><button onclick="quickAddCustomerFromPOS()" style="margin-top:6px;background:var(--p);color:#fff;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:.8rem"><i class="fas fa-user-plus"></i> اضافة "${document.getElementById('posCustomerInput').value.trim()}" كزبون جديد</button></div>`;
+        dd.style.display='block';
+        return;
+    }
+    dd.innerHTML=matches.map(c=>`<div onclick="selectCustomer('${c.id}')" style="padding:10px 14px;cursor:pointer;font-size:.9rem;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center" onmouseover="this.style.background='#f0f0ff'" onmouseout="this.style.background='#fff'"><span><strong>${c.name}</strong></span><span style="font-size:.8rem;color:var(--t2)">${c.phone||''}</span></div>`).join('');
+    dd.style.display='block';
+}
+function showCustomerDropdown(){
+    const q=document.getElementById('posCustomerInput').value.trim();
+    if(q)filterCustomerList();
+    else if(customers.length>0){
+        const dd=document.getElementById('custDropdown');
+        dd.innerHTML='<div onclick="selectCustomer(\'\')" style="padding:10px 14px;cursor:pointer;font-size:.9rem;border-bottom:1px solid #f1f5f9;color:var(--t2)" onmouseover="this.style.background=\'#f0f0ff\'" onmouseout="this.style.background=\'#fff\'"><i class="fas fa-walking"></i> زبون عابر (نقدي)</div>'+
+            customers.slice(0,15).map(c=>`<div onclick="selectCustomer('${c.id}')" style="padding:10px 14px;cursor:pointer;font-size:.9rem;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center" onmouseover="this.style.background='#f0f0ff'" onmouseout="this.style.background='#fff'"><span><strong>${c.name}</strong></span><span style="font-size:.8rem;color:var(--t2)">${c.phone||''}</span></div>`).join('');
+        dd.style.display='block';
+    }
+}
+function selectCustomer(id){
+    const dd=document.getElementById('custDropdown');
+    dd.style.display='none';
+    document.getElementById('posCustomer').value=id;
+    if(id){
+        const c=customers.find(x=>x.id===id);
+        document.getElementById('posCustomerInput').value=c?c.name:'';
+    }else{
+        document.getElementById('posCustomerInput').value='';
+    }
+}
+function quickAddCustomerFromPOS(){
+    const nameInput=document.getElementById('posCustomerInput');
+    const name=nameInput.value.trim();
+    if(!name){
+        // فتح نافذة اضافة زبون كاملة
+        openCustModal();
+        return;
+    }
+    // اضافة سريعة باسم فقط
+    const newCust={id:gid(),name:name,phone:'',address:'',totalSpent:0,invoiceCount:0};
+    customers.push(newCust);
+    S('cust',customers);
+    document.getElementById('posCustomer').value=newCust.id;
+    document.getElementById('custDropdown').style.display='none';
+    toast('تم اضافة الزبون: '+name,'ok');
+}
+// اغلاق القائمة عند النقر خارجها
+document.addEventListener('click',function(e){
+    const dd=document.getElementById('custDropdown');
+    const inp=document.getElementById('posCustomerInput');
+    if(dd&&inp&&!dd.contains(e.target)&&e.target!==inp){dd.style.display='none'}
+});
+
+// ========== شريط الربح اليومي ==========
+function updateProfitBar(){
+    const td=today();
+    const todayInv=invoices.filter(i=>i.date===td);
+    const sales=todayInv.reduce((s,i)=>s+i.total,0);
+    const cost=todayInv.reduce((s,i)=>s+(i.totalCost||0),0);
+    const gross=sales-cost;
+    const dailyExp=expenses.entered?Math.round((expenses.rent+expenses.elec+expenses.water+expenses.salary+expenses.other)/30):0;
+    const net=gross-dailyExp;
+    document.getElementById('pSales').textContent=fnum(sales);
+    document.getElementById('pGross').textContent=fnum(gross);
+    document.getElementById('pExp').textContent=fnum(dailyExp);
+    document.getElementById('pNet').textContent=fnum(net);
+    document.getElementById('pNet').parentElement.className='profit-item '+(net>=0?'pos':'neg');
+    document.getElementById('pDate').textContent=td;
+    document.getElementById('posCurr')&&(document.getElementById('posCurr').textContent=cfg.currency);
+}
+
+// ========== خوارزمية المخزون الذكي ==========
+function getStockStatus(prod){
+    // حساب معدل الاستهلاك اليومي من آخر 30 يوم
+    const d30=new Date();d30.setDate(d30.getDate()-30);
+    const d30s=d30.toISOString().split('T')[0];
+    let totalSold=0;
+    invoices.forEach(inv=>{if(inv.date>=d30s)inv.items.forEach(it=>{if(it.productId===prod.id)totalSold+=it.qty})});
+    const dailyRate=totalSold/30;
+    const safetyDays=cfg.safetyDays||3;
+    const criticalLevel=Math.ceil(dailyRate*(dailyRate>3?safetyDays:7));// مواد بطيئة = 7 ايام امان
+    const stock=prod.stock||0;
+    if(stock===0)return{level:'out',label:'نفد',color:'#1f2937',icon:'fa-ban',dailyRate,criticalLevel};
+    if(stock<=criticalLevel)return{level:'critical',label:'حرج',color:'\var(--err)',icon:'fa-exclamation-circle',dailyRate,criticalLevel};
+    if(stock<=criticalLevel*2)return{level:'warning',label:'تحذير',color:'var(--warn)',icon:'fa-exclamation-triangle',dailyRate,criticalLevel};
+    return{level:'safe',label:'آمن',color:'var(--ok)',icon:'fa-check-circle',dailyRate,criticalLevel};
+}
+
+// ========== خوارزمية الديون الذكية ==========
+function getDebtLevel(inv){
+    const paid=inv.payments?inv.payments.reduce((s,p)=>s+p.amount,0):0;
+    if(paid>=inv.total)return null;
+    const remaining=inv.total-paid;
+    const days=daysBetween(inv.date,today());
+    let level,label,color;
+    if(days<7){level='normal';label='عادي';color='var(--ok)'}
+    else if(days<30){level='late';label='متأخر';color='var(--warn)'}
+    else if(days<60){level='critical';label='حرج';color='var(--err)'}
+    else{level='hopeless';label='ميؤوس';color='#1f2937'}
+    return{level,label,color,remaining,days,notifications:inv.debtNotifs||0,lastNotif:inv.lastNotif||null,responded:inv.debtResponded||false};
+}
+
+// ========== لوحة التحكم ==========
+function renderDash(){
+    // التنبيهات
+    const alerts=[];
+    // مخزون حرج
+    products.forEach(p=>{
+        const st=getStockStatus(p);
+        if(st.level==='out')alerts.push({type:'critical',msg:`<strong>${p.name}</strong> — نفد من المخزون!`,icon:'fa-box'});
+        else if(st.level==='critical')alerts.push({type:'warning',msg:`<strong>${p.name}</strong> — مخزون حرج (${p.stock} متبقي، استهلاك ${st.dailyRate.toFixed(1)}/يوم)`,icon:'fa-box'});
+    });
+    // ديون حرجة
+    invoices.forEach(inv=>{
+        const dl=getDebtLevel(inv);
+        if(dl&&(dl.level==='critical'||dl.level==='hopeless')){
+            const c=customers.find(x=>x.id===inv.customerId);
+            alerts.push({type:dl.level==='hopeless'?'critical':'warning',msg:`دين ${dl.label}: <strong>${c?c.name:'مجهول'}</strong> — ${fnum(dl.remaining)} ${cfg.currency} (${dl.days} يوم)`,icon:'fa-hand-holding-usd'});
+        }
+    });
+    // مصروفات
+    if(!expenses.entered)alerts.push({type:'info',msg:'لم تُدخل المصروفات الشهرية — الربح الصافي غير دقيق',icon:'fa-receipt'});
+
+    document.getElementById('alertsPanel').innerHTML=alerts.length===0?'':alerts.map(a=>`<div class="alert-item ${a.type}"><i class="fas ${a.icon}"></i><span>${a.msg}</span></div>`).join('');
+
+    // الاحصائيات
+    const td=today();
+    const todayInv=invoices.filter(i=>i.date===td);
+    const todaySales=todayInv.reduce((s,i)=>s+i.total,0);
+    const todayCost=todayInv.reduce((s,i)=>s+(i.totalCost||0),0);
+    const totalDebt=invoices.reduce((s,inv)=>{const dl=getDebtLevel(inv);return s+(dl?dl.remaining:0)},0);
+    const criticalProds=products.filter(p=>{const st=getStockStatus(p);return st.level==='critical'||st.level==='out'}).length;
+
+    document.getElementById('dashStats').innerHTML=`
+        <div class="stat"><div class="stat-i bl"><i class="fas fa-cash-register"></i></div><div><h3>${fnum(todaySales)}</h3><p>مبيعات اليوم</p></div></div>
+        <div class="stat"><div class="stat-i gr"><i class="fas fa-arrow-up"></i></div><div><h3>${fnum(todaySales-todayCost)}</h3><p>ربح اليوم الاجمالي</p></div></div>
+        <div class="stat"><div class="stat-i or"><i class="fas fa-file-invoice"></i></div><div><h3>${invoices.length}</h3><p>اجمالي الفواتير</p></div></div>
+        <div class="stat"><div class="stat-i pk"><i class="fas fa-users"></i></div><div><h3>${customers.length}</h3><p>الزبائن</p></div></div>
+        <div class="stat"><div class="stat-i rd"><i class="fas fa-hand-holding-usd"></i></div><div><h3>${fnum(totalDebt)}</h3><p>اجمالي الديون</p></div></div>
+        <div class="stat"><div class="stat-i ${criticalProds>0?'rd':'gr'}"><i class="fas fa-exclamation-circle"></i></div><div><h3>${criticalProds}</h3><p>منتجات حرجة</p></div></div>`;
+
+    // اخر الفواتير
+    const recent=invoices.slice(-7).reverse();
+    document.getElementById('dashRecent').innerHTML=recent.length===0?'<tr><td colspan="7" style="text-align:center;color:var(--t2);padding:30px">لا توجد فواتير</td></tr>':
+        recent.map(inv=>{
+            const c=customers.find(x=>x.id===inv.customerId);
+            const paid=inv.payments?inv.payments.reduce((s,p)=>s+p.amount,0):0;
+            const profit=inv.total-(inv.totalCost||0);
+            const status=paid>=inv.total?'<span style="color:var(--ok)"><i class="fas fa-check-circle"></i> مدفوعة</span>':paid>0?'<span style="color:var(--warn)"><i class="fas fa-clock"></i> جزئية</span>':'<span style="color:var(--err)"><i class="fas fa-times-circle"></i> غير مدفوعة</span>';
+            return`<tr><td><strong>${inv.number}</strong></td><td>${c?c.name:'نقدي'}</td><td>${inv.date}</td><td>${fnum(inv.total)}</td><td style="color:var(--ok)">${fnum(profit)}</td><td>${status}</td><td>${inv.seller||'-'}</td></tr>`;
+        }).join('');
+
+    updateProfitBar();
+}
+
+// ========== كاشف ماسح الباركود العالمي ==========
+// الماسحات USB ترسل احرف بسرعة <50ms ثم Enter — نكشفها من اي شاشة
+let _scanBuf='',_scanTimer=null,_scannerDetected=false;
+const SCAN_SPEED=80; // اقصى فاصل زمني بين الاحرف (ms)
+const SCAN_MIN_LEN=4; // اقل طول باركود
+document.addEventListener('keydown',function(e){
+    // تجاهل اذا المستخدم يكتب في حقل ادخال عادي (ليس حقل الباركود)
+    const act=document.activeElement;
+    const inBarcode=act&&act.id==='barcodeInput';
+    const inInput=act&&(act.tagName==='INPUT'||act.tagName==='TEXTAREA'||act.tagName==='SELECT');
+    // اذا المستخدم في حقل ادخال عادي (ليس الباركود) — لا نتدخل
+    if(inInput&&!inBarcode)return;
+    // Enter = نهاية المسح
+    if(e.key==='Enter'){
+        if(_scanBuf.length>=SCAN_MIN_LEN){
+            e.preventDefault();e.stopPropagation();
+            processScan(_scanBuf);
+        }
+        _scanBuf='';clearTimeout(_scanTimer);return;
+    }
+    // حرف قابل للطباعة فقط
+    if(e.key.length===1&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+        if(!inBarcode){e.preventDefault()} // منع الطباعة خارج الحقل
+        _scanBuf+=e.key;
+        clearTimeout(_scanTimer);
+        _scanTimer=setTimeout(()=>{_scanBuf=''},SCAN_SPEED);
+    }
+});
+function processScan(code){
+    code=code.trim();
+    if(!code)return;
+    // اظهار اشعار اكتشاف الماسح (مرة واحدة)
+    if(!_scannerDetected){_scannerDetected=true;toast('تم اكتشاف ماسح الباركود — جاهز للعمل!','ok');updateScannerStatus(true)}
+    // وضع اضافة منتج — فتح نافذة المنتج مع الباركود
+    if(_scanMode==='addProduct'){
+        _scanMode='pos'; // اعادة الوضع الافتراضي
+        const existing=products.find(p=>p.barcode===code);
+        if(existing){
+            toast(existing.name+' — موجود بالفعل، تم فتحه للتعديل','warn');
+            openProductModal(existing.id);
+        }else{
+            toast('باركود: '+code+' — املأ بيانات المنتج','ok');
+            showQuickAdd(code);
+        }
+        return;
+    }
+    // الوضع الافتراضي: نقطة البيع
+    const posPage=document.getElementById('pg-pos');
+    if(!posPage||!posPage.classList.contains('active')){showPage('pos')}
+    const prod=products.find(p=>p.barcode===code);
+    if(prod){addToCart(prod.id);toast(prod.name+' — '+fnum(prod.price)+' '+cfg.currency,'ok')}
+    else{toast('باركود غير مسجل: '+code+' — اضف المنتج','warn');showQuickAdd(code)}
+    const bi=document.getElementById('barcodeInput');if(bi){bi.value='';bi.focus()}
+}
+function updateScannerStatus(connected){
+    let ind=document.getElementById('scannerInd');
+    if(!ind){
+        ind=document.createElement('div');ind.id='scannerInd';
+        ind.style.cssText='position:fixed;bottom:16px;left:16px;padding:8px 14px;border-radius:8px;font-size:.8rem;font-weight:600;z-index:999;display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.15);transition:.3s';
+        document.body.appendChild(ind);
+    }
+    if(connected){ind.style.background='#10b981';ind.style.color='#fff';ind.innerHTML='<i class="fas fa-barcode"></i> ماسح الباركود متصل';
+        setTimeout(()=>{ind.style.opacity='0.6'},3000);
+        ind.onmouseenter=()=>{ind.style.opacity='1'};ind.onmouseleave=()=>{ind.style.opacity='0.6'};
+    }else{ind.style.background='#ef4444';ind.style.color='#fff';ind.innerHTML='<i class="fas fa-unlink"></i> ماسح الباركود غير متصل'}
+}
+// كشف اتصال/فصل اجهزة USB (اذا المتصفح يدعم)
+if(navigator.hid){
+    navigator.hid.addEventListener('connect',()=>{toast('تم توصيل جهاز USB جديد','ok')});
+    navigator.hid.addEventListener('disconnect',()=>{toast('تم فصل جهاز USB','warn')});
+}
+
+// ========== نقطة البيع ==========
+function initPOS(){refreshDropdowns();renderCart();document.getElementById('barcodeInput').focus()}
+function scanBarcode(){
+    const code=document.getElementById('barcodeInput').value.trim();
+    if(!code)return;
+    const prod=products.find(p=>p.barcode===code)||products.find(p=>p.name.includes(code));
+    if(prod){
+        addToCart(prod.id);
+        toast(prod.name+' — '+fnum(prod.price)+' '+cfg.currency,'ok');
+    }else{
+        // باركود غير مسجل — فتح نافذة اضافة منتج مباشرة
+        toast('باركود غير مسجل: '+code+' — اضف المنتج الان','warn');
+        showQuickAdd(code);
+    }
+    document.getElementById('barcodeInput').value='';
+    document.getElementById('barcodeInput').focus();
+}
+function showQuickAdd(barcode){
+    // نافذة اضافة سريعة مصممة للموبايل
+    const html=`
+        <div style="text-align:center;margin-bottom:12px;background:var(--bg);padding:10px;border-radius:8px">
+            <i class="fas fa-barcode" style="font-size:1.5rem;color:var(--p)"></i>
+            <div style="font-size:1.1rem;font-weight:700;direction:ltr;margin-top:4px">${barcode}</div>
+        </div>
+        <input type="hidden" id="pmId" value="">
+        <div class="fg"><label>اسم المنتج *</label><input type="text" id="pmName" value="" autofocus></div>
+        <div class="fr"><div class="fg"><label>الباركود</label><input type="text" id="pmBarcode" value="${barcode}" readonly style="background:#f0f0f0"></div>
+        <div class="fg"><label>المنشأ / الماركة</label><input type="text" id="pmOrigin" value=""></div></div>
+        <div class="fr"><div class="fg"><label>سعر الشراء *</label><input type="number" id="pmCost" step="250" inputmode="numeric"></div>
+        <div class="fg"><label>سعر البيع *</label><input type="number" id="pmPrice" step="250" inputmode="numeric"></div></div>
+        <div class="fr"><div class="fg"><label>المخزون</label><input type="number" id="pmStock" value="1" inputmode="numeric"></div>
+        <div class="fg"><label>الوحدة</label><select id="pmUnit"><option>قطعة</option><option>كغم</option><option>متر</option><option>علبة</option><option>كرتون</option></select></div></div>
+        <div class="fg"><label>الصنف</label><input type="text" id="pmCat" value=""></div>`;
+    document.getElementById('prodModalTitle').textContent='اضافة منتج جديد';
+    document.getElementById('prodModalBody').innerHTML=html;
+    openM('productModal');
+}
+function addToCart(pid){
+    const prod=products.find(p=>p.id===pid);
+    if(!prod)return;
+    if(!noStock()&&(prod.stock||0)<=0){toast(prod.name+' — نفد من المخزون','er');return}
+    const existing=cart.find(c=>c.productId===pid);
+    if(existing){
+        if(!noStock()&&existing.qty>=(prod.stock||0)){toast('الكمية المتوفرة: '+(prod.stock||0),'wr');return}
+        existing.qty++;existing.total=existing.qty*existing.price;
+    }else{
+        cart.push({productId:pid,name:prod.name,qty:1,price:prod.price,cost:prod.cost||0,total:prod.price});
+    }
+    renderCart();
+}
+function removeFromCart(i){cart.splice(i,1);renderCart()}
+function updateCartQty(i,q){
+    const prod=products.find(p=>p.id===cart[i].productId);
+    q=parseInt(q)||1;
+    if(q>(prod.stock||999))q=prod.stock||999;
+    if(q<1)q=1;
+    cart[i].qty=q;cart[i].total=q*cart[i].price;
+    renderCart();
+}
+function renderCart(){
+    const tbody=document.getElementById('posCart');
+    tbody.innerHTML=cart.length===0?'<tr><td colspan="5" style="text-align:center;color:var(--t2);padding:30px"><i class="fas fa-barcode" style="font-size:2rem;display:block;margin-bottom:8px"></i>امسح الباركود لاضافة منتج</td></tr>':
+        cart.map((c,i)=>`<tr><td><strong>${c.name}</strong></td><td><input type="number" value="${c.qty}" min="1" style="width:60px;padding:4px;border:1px solid var(--b);border-radius:4px;text-align:center" onchange="updateCartQty(${i},this.value)"></td><td>${fnum(c.price)}</td><td><strong>${fnum(c.total)}</strong></td><td><button class="bi" style="background:var(--err)" onclick="removeFromCart(${i})"><i class="fas fa-times"></i></button></td></tr>`).join('');
+    const total=cart.reduce((s,c)=>s+c.total,0);
+    document.getElementById('posTotal').textContent=fnum(total);
+}
+function clearCart(){cart=[];renderCart()}
+function completeSale(){
+    if(cart.length===0){toast('اضف منتجاً','er');return}
+    // اذا كتب اسم زبون جديد بدون اختياره — اضفه تلقائياً
+    let custId=document.getElementById('posCustomer').value||null;
+    const custInput=document.getElementById('posCustomerInput').value.trim();
+    if(!custId&&custInput){
+        const newCust={id:gid(),name:custInput,phone:'',address:'',totalSpent:0,invoiceCount:0};
+        customers.push(newCust);S('cust',customers);
+        custId=newCust.id;
+    }
+    const total=cart.reduce((s,c)=>s+c.total,0);
+    const totalCost=cart.reduce((s,c)=>s+c.qty*c.cost,0);
+    const inv={
+        id:gid(),number:cfg.prefix+String(cnt).padStart(4,'0'),date:today(),
+        customerId:custId,
+        paymentMethod:document.getElementById('posPayment').value,
+        items:cart.map(c=>({...c})),total,totalCost,
+        subtotal:total,discount:0,
+        notes:'',seller:curUser?curUser.name:'',
+        payments:[],debtNotifs:0,lastNotif:null,debtResponded:false
+    };
+    if(inv.paymentMethod==='نقدي'||(!inv.customerId&&inv.paymentMethod!=='اجل'))inv.payments=[{amount:total,date:today(),note:'دفع '+inv.paymentMethod}];
+    if(inv.paymentMethod==='بطاقة'||inv.paymentMethod==='زين كاش'||inv.paymentMethod==='كي كارد'||inv.paymentMethod==='تحويل')inv.payments=[{amount:total,date:today(),note:'دفع '+inv.paymentMethod}];
+    if(inv.paymentMethod==='مختلط'){const cash=+document.getElementById('mixCash').value||0;const elec=total-cash;inv.payments=[{amount:cash,date:today(),note:'نقدي'},{amount:elec,date:today(),note:'الكتروني'}]}
+    // خصم المخزون
+    cart.forEach(c=>{const p=products.find(x=>x.id===c.productId);if(p)p.stock=Math.max(0,(p.stock||0)-c.qty)});
+    invoices.push(inv);cnt++;
+    localStorage.setItem(K.cnt,cnt);if(window.SYNC)SYNC.touchCnt();
+    S('inv',invoices);S('prod',products);
+    // تسجيل البيع اليومي
+    salesLog.push({date:today(),total,cost:totalCost,profit:total-totalCost});S('sales',salesLog);
+    // تحديث ولاء الزبون
+    if(inv.customerId){
+        const c=customers.find(x=>x.id===inv.customerId);
+        if(c){c.totalSpent=(c.totalSpent||0)+total;c.invoiceCount=(c.invoiceCount||0)+1;c.lastVisit=today();S('cust',customers)}
+    }
+    toast('تم البيع — '+inv.number);
+    // طباعة الفاتورة تلقائياً (رول)
+    if(confirm('طباعة فاتورة رول؟')){printInvReceipt(inv)}
+    cart=[];renderCart();updateProfitBar();
+    // تنظيف حقل الزبون
+    document.getElementById('posCustomerInput').value='';
+    document.getElementById('posCustomer').value='';
+}
+
+// ========== المنتجات ==========
+function openProductModal(id){
+    const p=id?products.find(x=>x.id===id):null;
+    document.getElementById('prodModalTitle').textContent=p?'تعديل المنتج':'منتج جديد';
+    document.getElementById('prodModalBody').innerHTML=`
+        <input type="hidden" id="pmId" value="${p?p.id:''}">
+        <div class="fg"><label>اسم المنتج</label><input type="text" id="pmName" value="${p?p.name:''}"></div>
+        <div class="fr"><div class="fg"><label>الباركود</label><input type="text" id="pmBarcode" value="${p?p.barcode||'':''}"></div>
+        <div class="fg"><label>المنشأ / الماركة</label><input type="text" id="pmOrigin" value="${p?p.origin||'':''}"></div></div>
+        <div class="fr"><div class="fg"><label>سعر الشراء</label><input type="number" id="pmCost" step="250" value="${p?p.cost||'':''}"></div>
+        <div class="fg"><label>سعر البيع</label><input type="number" id="pmPrice" step="250" value="${p?p.price||'':''}"></div></div>
+        <div class="fr"><div class="fg"><label>المخزون</label><input type="number" id="pmStock" value="${p?p.stock||0:0}"></div>
+        <div class="fg"><label>الوحدة</label><select id="pmUnit"><option ${p&&p.unit==='قطعة'?'selected':''}>قطعة</option><option ${p&&p.unit==='كغم'?'selected':''}>كغم</option><option ${p&&p.unit==='متر'?'selected':''}>متر</option><option ${p&&p.unit==='علبة'?'selected':''}>علبة</option><option ${p&&p.unit==='كرتون'?'selected':''}>كرتون</option></select></div></div>
+        <div class="fg"><label>الصنف</label><input type="text" id="pmCat" value="${p?p.category||'':''}"></div>`;
+    openM('productModal');
+}
+function saveProduct(){
+    const id=document.getElementById('pmId').value;
+    const name=document.getElementById('pmName').value.trim();
+    const price=+document.getElementById('pmPrice').value;
+    if(!name||!price){toast('ادخل الاسم والسعر','er');return}
+    const data={name,barcode:document.getElementById('pmBarcode').value.trim(),origin:document.getElementById('pmOrigin').value.trim(),
+        cost:+document.getElementById('pmCost').value||0,price,stock:+document.getElementById('pmStock').value||0,
+        unit:document.getElementById('pmUnit').value,category:document.getElementById('pmCat').value.trim()};
+    if(id){const i=products.findIndex(x=>x.id===id);if(i>=0){data.id=id;products[i]=data}}
+    else{data.id=gid();products.push(data)}
+    S('prod',products);closeM('productModal');renderProducts();refreshDropdowns();toast(id?'تم التحديث':'تم الاضافة');
+}
+function deleteProduct(id){if(!confirm('حذف هذا المنتج؟'))return;products=products.filter(x=>x.id!==id);S('prod',products);renderProducts();refreshDropdowns()}
+
+// ===== مسح باركود لاضافة منتج =====
+let _scanMode='pos'; // pos = نقطة بيع ، addProduct = اضافة منتج
+function scanToAddProduct(){
+    _scanMode='addProduct';
+    openCamera();
+}
+// تعديل processScan لدعم وضعين
+const _origProcessScan=typeof processScan==='function'?processScan:null;
+
+// ===== استيراد من ملف Excel/CSV =====
+function importExcelFile(event){
+    const file=event.target.files[0];
+    if(!file){return}
+    const reader=new FileReader();
+    reader.onload=function(e){
+        const text=e.target.result;
+        let rows;
+        // تحديد الفاصل (tab, comma, semicolon)
+        const firstLine=text.split('\n')[0]||'';
+        let sep=',';
+        if(firstLine.split('\t').length>firstLine.split(',').length)sep='\t';
+        else if(firstLine.split(';').length>firstLine.split(',').length)sep=';';
+        rows=text.split('\n').map(r=>r.split(sep).map(c=>c.trim().replace(/^["']|["']$/g,'')));
+        if(rows.length<2){toast('الملف فارغ','er');event.target.value='';return}
+        // التعرف على الاعمدة من الصف الاول
+        const header=rows[0].map(h=>h.toLowerCase().replace(/\s+/g,''));
+        const colMap={};
+        const patterns={
+            name:['الاسم','اسم','المنتج','name','product','item','الصنف','المادة','البضاعة'],
+            barcode:['الباركود','باركود','barcode','code','رمز','كود'],
+            origin:['المنشأ','منشأ','المنشا','منشا','الماركة','ماركة','brand','origin'],
+            cost:['الشراء','شراء','التكلفة','تكلفة','cost','buy','سعرالشراء'],
+            price:['البيع','بيع','السعر','سعر','price','sell','سعرالبيع'],
+            stock:['المخزون','مخزون','الكمية','كمية','stock','qty','quantity','العدد','عدد'],
+            unit:['الوحدة','وحدة','unit'],
+            category:['الصنف','صنف','التصنيف','category','cat','النوع','نوع','القسم']
+        };
+        for(const[key,words]of Object.entries(patterns)){
+            const idx=header.findIndex(h=>words.some(w=>h.includes(w)));
+            if(idx>=0)colMap[key]=idx;
+        }
+        // اذا لم يتعرف على عمود الاسم، نفترض: الاسم=0، الباركود=1، الشراء=2، البيع=3، الكمية=4
+        if(colMap.name===undefined){
+            colMap.name=0;
+            if(rows[0].length>=2&&colMap.barcode===undefined)colMap.barcode=1;
+            if(rows[0].length>=3&&colMap.cost===undefined)colMap.cost=2;
+            if(rows[0].length>=4&&colMap.price===undefined)colMap.price=3;
+            if(rows[0].length>=5&&colMap.stock===undefined)colMap.stock=4;
+        }
+        let added=0,updated=0,skipped=0;
+        for(let i=1;i<rows.length;i++){
+            const r=rows[i];
+            if(!r||r.length<1)continue;
+            const name=(r[colMap.name]||'').trim();
+            if(!name)continue;
+            const barcode=(colMap.barcode!==undefined?r[colMap.barcode]:'').trim();
+            const cost=parseFloat((colMap.cost!==undefined?r[colMap.cost]:'0').replace(/[^\d.]/g,''))||0;
+            const price=parseFloat((colMap.price!==undefined?r[colMap.price]:'0').replace(/[^\d.]/g,''))||0;
+            const stock=parseInt((colMap.stock!==undefined?r[colMap.stock]:'0').replace(/[^\d]/g,''))||0;
+            const origin=(colMap.origin!==undefined?r[colMap.origin]:'').trim();
+            const unit=(colMap.unit!==undefined?r[colMap.unit]:'قطعة').trim()||'قطعة';
+            const category=(colMap.category!==undefined?r[colMap.category]:'').trim();
+            if(!name&&!barcode){skipped++;continue}
+            // تحقق من التكرار (بالباركود او الاسم)
+            let existing=null;
+            if(barcode)existing=products.find(p=>p.barcode===barcode);
+            if(!existing)existing=products.find(p=>p.name===name);
+            if(existing){
+                // تحديث المنتج الموجود
+                if(cost)existing.cost=cost;
+                if(price)existing.price=price;
+                if(stock)existing.stock=(existing.stock||0)+stock;
+                if(origin)existing.origin=origin;
+                if(category)existing.category=category;
+                updated++;
+            }else{
+                products.push({id:gid(),name,barcode,origin,cost,price,stock,unit,category});
+                added++;
+            }
+        }
+        S('prod',products);renderProducts();refreshDropdowns();
+        toast('تم الاستيراد: '+added+' جديد، '+updated+' تحديث'+(skipped?' ('+skipped+' تخطي)':''),'ok');
+        event.target.value='';
+    };
+    reader.readAsText(file,'UTF-8');
+}
+
+// ===== تصدير المنتجات كملف Excel/CSV =====
+function exportProductsExcel(){
+    if(products.length===0){toast('لا توجد منتجات للتصدير','er');return}
+    let csv='\uFEFF'+'الاسم\tالباركود\tالمنشأ\tسعر الشراء\tسعر البيع\tالمخزون\tالوحدة\tالصنف\n';
+    products.forEach(p=>{
+        csv+=[p.name,p.barcode||'',p.origin||'',p.cost||0,p.price||0,p.stock||0,p.unit||'قطعة',p.category||''].join('\t')+'\n';
+    });
+    const b=new Blob([csv],{type:'text/tab-separated-values;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);
+    a.download='منتجات_'+cfg.shop.replace(/\s/g,'_')+'_'+today()+'.csv';a.click();
+    toast('تم تصدير '+products.length+' منتج');
+}
+
+function renderProducts(){
+    const q=(document.getElementById('prodSearch')?.value||'').toLowerCase();
+    let f=products;if(q)f=f.filter(p=>p.name.toLowerCase().includes(q)||(p.barcode&&p.barcode.includes(q)));
+    document.getElementById('prodList').innerHTML=f.length===0?'<tr><td colspan="8" style="text-align:center;color:var(--t2);padding:30px">لا توجد منتجات</td></tr>':
+        f.map(p=>{const st=getStockStatus(p);return`<tr><td><strong>${p.name}</strong></td><td>${p.barcode||'-'}</td><td>${p.origin||'-'}</td><td>${fnum(p.cost)}</td><td>${fnum(p.price)}</td><td>${p.stock||0}</td><td><span style="color:${st.color}"><i class="fas ${st.icon}"></i> ${st.label}</span></td><td><button class="bi" style="background:var(--warn)" onclick="openProductModal('${p.id}')"><i class="fas fa-edit"></i></button> <button class="bi" style="background:var(--err)" onclick="deleteProduct('${p.id}')"><i class="fas fa-trash"></i></button></td></tr>`}).join('');
+}
+
+// ========== الزبائن ==========
+function openCustModal(id){
+    const c=id?customers.find(x=>x.id===id):null;
+    document.getElementById('custModalTitle').textContent=c?'تعديل الزبون':'زبون جديد';
+    document.getElementById('custModalBody').innerHTML=`
+        <input type="hidden" id="cmId" value="${c?c.id:''}">
+        <div class="fg"><label>الاسم</label><input type="text" id="cmName" value="${c?c.name:''}"></div>
+        <div class="fr"><div class="fg"><label>الهاتف</label><input type="text" id="cmPhone" value="${c?c.phone||'':''}"></div>
+        <div class="fg"><label>العنوان</label><input type="text" id="cmAddr" value="${c?c.address||'':''}"></div></div>`;
+    openM('custModal');
+}
+function saveCust(){
+    const id=document.getElementById('cmId').value;
+    const name=document.getElementById('cmName').value.trim();
+    if(!name){toast('ادخل الاسم','er');return}
+    const data={name,phone:document.getElementById('cmPhone').value.trim(),address:document.getElementById('cmAddr').value.trim()};
+    if(id){const i=customers.findIndex(x=>x.id===id);if(i>=0){data.id=id;data.totalSpent=customers[i].totalSpent||0;data.invoiceCount=customers[i].invoiceCount||0;data.lastVisit=customers[i].lastVisit;customers[i]=data}}
+    else{data.id=gid();data.totalSpent=0;data.invoiceCount=0;customers.push(data)}
+    S('cust',customers);closeM('custModal');renderCustomers();refreshDropdowns();toast(id?'تم التحديث':'تم الاضافة');
+}
+function getLoyaltyGrade(c){
+    const spent=c.totalSpent||0;const count=c.invoiceCount||0;
+    if(count>=20||spent>=1000000)return{grade:'ذهبي',icon:'fa-crown',color:'#f59e0b'};
+    if(count>=10||spent>=500000)return{grade:'فضي',icon:'fa-medal',color:'#94a3b8'};
+    if(count>=5||spent>=100000)return{grade:'برونزي',icon:'fa-award',color:'#b45309'};
+    return{grade:'جديد',icon:'fa-user',color:'var(--t2)'};
+}
+function renderCustomers(){
+    const q=(document.getElementById('custSearch')?.value||'').toLowerCase();
+    let f=customers;if(q)f=f.filter(c=>c.name.toLowerCase().includes(q)||(c.phone&&c.phone.includes(q)));
+    document.getElementById('custList').innerHTML=f.length===0?'<tr><td colspan="6" style="text-align:center;color:var(--t2);padding:30px">لا يوجد زبائن</td></tr>':
+        f.map(c=>{const lg=getLoyaltyGrade(c);return`<tr><td><strong>${c.name}</strong></td><td>${c.phone||'-'}</td><td>${c.invoiceCount||0}</td><td>${fnum(c.totalSpent||0)}</td><td><span style="color:${lg.color}"><i class="fas ${lg.icon}"></i> ${lg.grade}</span></td><td><button class="bi" style="background:var(--warn)" onclick="openCustModal('${c.id}')"><i class="fas fa-edit"></i></button></td></tr>`}).join('');
+}
+
+// ========== الفواتير ==========
+function getInvStatus(inv){const paid=inv.payments?inv.payments.reduce((s,p)=>s+p.amount,0):0;if(paid>=inv.total)return'paid';if(paid>0)return'partial';return'unpaid'}
+function renderInvoices(){
+    const q=(document.getElementById('invSearch')?.value||'').toLowerCase();
+    let f=invoices;
+    if(invFilter!=='all')f=f.filter(inv=>getInvStatus(inv)===invFilter);
+    if(q)f=f.filter(inv=>{const c=customers.find(x=>x.id===inv.customerId);return inv.number.toLowerCase().includes(q)||(c&&c.name.toLowerCase().includes(q))});
+    document.getElementById('invList').innerHTML=f.length===0?'<tr><td colspan="8" style="text-align:center;color:var(--t2);padding:30px">لا توجد فواتير</td></tr>':
+        f.slice().reverse().map(inv=>{
+            const c=customers.find(x=>x.id===inv.customerId);
+            const paid=inv.payments?inv.payments.reduce((s,p)=>s+p.amount,0):0;
+            const st=getInvStatus(inv);
+            const stHtml=st==='paid'?'<span style="color:var(--ok)"><i class="fas fa-check-circle"></i></span>':st==='partial'?'<span style="color:var(--warn)"><i class="fas fa-clock"></i></span>':'<span style="color:var(--err)"><i class="fas fa-times-circle"></i></span>';
+            return`<tr><td>${inv.number}</td><td>${c?c.name:'نقدي'}</td><td>${inv.date}</td><td>${fnum(inv.total)}</td><td>${fnum(paid)}</td><td>${stHtml}</td><td>${inv.seller||'-'}</td><td><button class="bi" style="background:var(--p)" onclick="viewInv('${inv.id}')"><i class="fas fa-eye"></i></button> ${st!=='paid'?`<button class="bi" style="background:var(--ok)" onclick="openPayModal('${inv.id}')"><i class="fas fa-money-bill-wave"></i></button>`:''}</td></tr>`}).join('');
+}
+
+// ========== الديون ==========
+function renderDebts(){
+    const debtInvs=invoices.filter(inv=>{const dl=getDebtLevel(inv);return dl!==null});
+    if(debtFilter!=='all')debtInvs.filter(inv=>{const dl=getDebtLevel(inv);return dl&&dl.level===debtFilter});
+    const filtered=debtFilter==='all'?debtInvs:debtInvs.filter(inv=>{const dl=getDebtLevel(inv);return dl&&dl.level===debtFilter});
+    const totalDebt=filtered.reduce((s,inv)=>{const dl=getDebtLevel(inv);return s+(dl?dl.remaining:0)},0);
+    document.getElementById('debtStats').innerHTML=`
+        <div class="stat"><div class="stat-i rd"><i class="fas fa-hand-holding-usd"></i></div><div><h3>${fnum(totalDebt)}</h3><p>اجمالي الديون</p></div></div>
+        <div class="stat"><div class="stat-i or"><i class="fas fa-users"></i></div><div><h3>${filtered.length}</h3><p>عدد المدينين</p></div></div>`;
+    document.getElementById('debtList').innerHTML=filtered.length===0?'<tr><td colspan="7" style="text-align:center;color:var(--t2);padding:30px">لا توجد ديون</td></tr>':
+        filtered.map(inv=>{
+            const c=customers.find(x=>x.id===inv.customerId);
+            const dl=getDebtLevel(inv);if(!dl)return'';
+            return`<tr><td><strong>${c?c.name:'-'}</strong></td><td>${c?c.phone||'-':'-'}</td><td>${fnum(dl.remaining)}</td><td>${dl.days} يوم</td><td><span style="color:${dl.color};font-weight:600">${dl.label}</span></td><td>${dl.notifications} مرة</td><td><button class="bi" style="background:var(--ok)" onclick="openPayModal('${inv.id}')"><i class="fas fa-money-bill-wave"></i></button> ${c&&c.phone?`<button class="bi" style="background:#25d366" onclick="sendWhatsApp('${inv.id}')"><i class="fab fa-whatsapp"></i></button>`:''}</td></tr>`}).join('');
+}
+function sendWhatsApp(invId){
+    const inv=invoices.find(x=>x.id===invId);if(!inv)return;
+    const c=customers.find(x=>x.id===inv.customerId);if(!c||!c.phone)return;
+    const dl=getDebtLevel(inv);if(!dl)return;
+    const phone=c.phone.replace(/^0/,'+964');
+    const msg=`السلام عليكم ${c.name}، نذكركم بمبلغ ${fnum(dl.remaining)} ${cfg.currency} المستحق على فاتورة رقم ${inv.number} بتاريخ ${inv.date}. شكرا لتعاملكم مع ${cfg.shop}`;
+    window.open('https://wa.me/'+phone.replace(/[^0-9+]/g,'')+'?text='+encodeURIComponent(msg),'_blank');
+    inv.debtNotifs=(inv.debtNotifs||0)+1;inv.lastNotif=today();S('inv',invoices);
+    toast('تم فتح WhatsApp — تبليغ #'+inv.debtNotifs);renderDebts();
+}
+
+// ========== الدفعات ==========
+function openPayModal(invId){
+    const inv=invoices.find(x=>x.id===invId);if(!inv)return;
+    const paid=inv.payments?inv.payments.reduce((s,p)=>s+p.amount,0):0;
+    const rem=inv.total-paid;
+    document.getElementById('payModalBody').innerHTML=`
+        <input type="hidden" id="payId" value="${invId}">
+        <p style="margin-bottom:12px">المتبقي: <strong style="color:var(--err)">${fnum(rem)} ${cfg.currency}</strong></p>
+        <div class="fg"><label>المبلغ</label><input type="number" id="payAmt" value="${rem}" max="${rem}" step="250"></div>
+        <div class="fg"><label>ملاحظة</label><input type="text" id="payNote" placeholder="اختياري"></div>`;
+    openM('payModal');
+}
+function recordPay(){
+    const inv=invoices.find(x=>x.id===document.getElementById('payId').value);if(!inv)return;
+    const amt=+document.getElementById('payAmt').value;if(amt<=0){toast('ادخل مبلغاً','er');return}
+    if(!inv.payments)inv.payments=[];
+    inv.payments.push({amount:amt,date:today(),note:document.getElementById('payNote').value||''});
+    if(getDebtLevel(inv)===null)inv.debtResponded=true;
+    S('inv',invoices);closeM('payModal');toast('تم تسجيل الدفعة');renderDebts();renderInvoices();updateProfitBar();
+}
+
+// ========== المصروفات ==========
+function loadExpenses(){
+    document.getElementById('exRent').value=expenses.rent||0;
+    document.getElementById('exElec').value=expenses.elec||0;
+    document.getElementById('exWater').value=expenses.water||0;
+    document.getElementById('exSalary').value=expenses.salary||0;
+    document.getElementById('exOther').value=expenses.other||0;
+    document.getElementById('exCurr').textContent=cfg.currency;
+    calcExpenses();
+    ['exRent','exElec','exWater','exSalary','exOther'].forEach(id=>document.getElementById(id).oninput=calcExpenses);
+}
+function calcExpenses(){
+    const t=[...document.querySelectorAll('#pg-expenses input[type=number]')].reduce((s,i)=>s+(+i.value||0),0);
+    document.getElementById('exTotal').textContent=fnum(t);
+    document.getElementById('exDaily').textContent=fnum(Math.round(t/30));
+}
+function saveExpenses(e){
+    e.preventDefault();
+    expenses={rent:+document.getElementById('exRent').value||0,elec:+document.getElementById('exElec').value||0,
+        water:+document.getElementById('exWater').value||0,salary:+document.getElementById('exSalary').value||0,
+        other:+document.getElementById('exOther').value||0,entered:true};
+    S('exp',expenses);document.getElementById('expBanner').classList.add('hide');
+    toast('تم حفظ المصروفات');updateProfitBar();
+}
+
+// ========== التحليل الذكي ==========
+function renderSmart(){
+    const el=document.getElementById('smartResults');
+    if(smartTab==='products'){
+        // تحليل المنتجات
+        const analysis=products.map(p=>{
+            const st=getStockStatus(p);
+            let totalQty=0,totalRev=0,totalCost=0;
+            invoices.forEach(inv=>inv.items.forEach(it=>{if(it.productId===p.id){totalQty+=it.qty;totalRev+=it.total;totalCost+=it.qty*it.cost}}));
+            const profit=totalRev-totalCost;
+            const margin=totalRev>0?((profit/totalRev)*100):0;
+            const turnover=totalQty;
+            const score=margin*0.4+Math.min(turnover,100)*0.3+(st.level==='safe'?30:st.level==='warning'?15:0)*0.3;
+            let stars=score>=60?3:score>=30?2:score>=10?1:0;
+            let rec=stars>=3?'زِد المخزون':stars===2?'ابقِه':stars===1?'قلّل':'تخلّص منه';
+            return{...p,totalQty,totalRev,profit,margin:margin.toFixed(1),score:score.toFixed(0),stars,rec};
+        }).sort((a,b)=>b.score-a.score);
+        el.innerHTML=`<div class="tw"><table><thead><tr><th>المنتج</th><th>المنشأ</th><th>المبيعات</th><th>الربح</th><th>الهامش</th><th>التقييم</th><th>التوصية</th></tr></thead><tbody>`+
+            analysis.map(a=>`<tr><td><strong>${a.name}</strong></td><td>${a.origin||'-'}</td><td>${a.totalQty}</td><td>${fnum(a.profit)}</td><td>${a.margin}%</td><td>${'⭐'.repeat(a.stars)||'❌'}</td><td style="font-weight:600;color:${a.stars>=3?'var(--ok)':a.stars>=2?'var(--t)':a.stars>=1?'var(--warn)':'var(--err)'}">${a.rec}</td></tr>`).join('')+
+            '</tbody></table></div>';
+    }else if(smartTab==='origins'){
+        // تحليل المناشئ
+        const origins={};
+        invoices.forEach(inv=>inv.items.forEach(it=>{
+            const p=products.find(x=>x.id===it.productId);
+            const orig=p?p.origin||'غير محدد':'غير محدد';
+            if(!origins[orig])origins[orig]={qty:0,rev:0,cost:0};
+            origins[orig].qty+=it.qty;origins[orig].rev+=it.total;origins[orig].cost+=it.qty*(it.cost||0);
+        }));
+        const sorted=Object.entries(origins).map(([name,d])=>({name,qty:d.qty,rev:d.rev,profit:d.rev-d.cost,margin:d.rev>0?((d.rev-d.cost)/d.rev*100).toFixed(1):0})).sort((a,b)=>b.profit-a.profit);
+        el.innerHTML=`<div class="tw"><table><thead><tr><th>المنشأ</th><th>الكمية المباعة</th><th>الايرادات</th><th>الربح</th><th>الهامش</th></tr></thead><tbody>`+
+            sorted.map((o,i)=>`<tr><td>${i===0?'🥇 ':i===1?'🥈 ':i===2?'🥉 ':''}<strong>${o.name}</strong></td><td>${o.qty}</td><td>${fnum(o.rev)}</td><td style="color:var(--ok)">${fnum(o.profit)}</td><td>${o.margin}%</td></tr>`).join('')+
+            '</tbody></table></div>';
+    }else if(smartTab==='predictions'){
+        // التوقعات
+        const d30=new Date();d30.setDate(d30.getDate()-30);const d30s=d30.toISOString().split('T')[0];
+        const last30=invoices.filter(i=>i.date>=d30s);
+        const avgDaily=last30.reduce((s,i)=>s+i.total,0)/30;
+        const avgProfit=last30.reduce((s,i)=>s+(i.total-(i.totalCost||0)),0)/30;
+        const dailyExp=expenses.entered?Math.round((expenses.rent+expenses.elec+expenses.water+expenses.salary+expenses.other)/30):0;
+        el.innerHTML=`<div class="stats">
+            <div class="stat"><div class="stat-i bl"><i class="fas fa-chart-line"></i></div><div><h3>${fnum(Math.round(avgDaily))}</h3><p>متوسط المبيعات اليومية</p></div></div>
+            <div class="stat"><div class="stat-i gr"><i class="fas fa-arrow-up"></i></div><div><h3>${fnum(Math.round(avgProfit))}</h3><p>متوسط الربح الاجمالي اليومي</p></div></div>
+            <div class="stat"><div class="stat-i pk"><i class="fas fa-star"></i></div><div><h3>${fnum(Math.round(avgProfit-dailyExp))}</h3><p>متوسط الربح الصافي اليومي</p></div></div>
+            <div class="stat"><div class="stat-i or"><i class="fas fa-calendar"></i></div><div><h3>${fnum(Math.round((avgProfit-dailyExp)*30))}</h3><p>الربح الصافي المتوقع/شهر</p></div></div>
+            </div>
+            <div class="card" style="margin-top:16px"><h3 style="margin-bottom:12px"><i class="fas fa-lightbulb" style="color:var(--warn)"></i> توصيات</h3>
+            <div id="smartRecs"></div></div>`;
+        // توصيات تلقائية
+        const recs=[];
+        products.forEach(p=>{const st=getStockStatus(p);if(st.level==='critical'||st.level==='out')recs.push(`<div class="alert-item warning"><i class="fas fa-box"></i> <strong>${p.name}</strong> — اعد التزود (معدل الاستهلاك: ${st.dailyRate.toFixed(1)}/يوم)</div>`)});
+        if(!expenses.entered)recs.push('<div class="alert-item info"><i class="fas fa-receipt"></i> ادخل المصروفات الشهرية للحصول على تحليل ارباح دقيق</div>');
+        document.getElementById('smartRecs').innerHTML=recs.join('')||'<p style="color:var(--t2)">لا توجد توصيات حالياً — استمر بالعمل الممتاز!</p>';
+    }else if(smartTab==='loyal'){
+        // الزبائن الاوفياء
+        const sorted=[...customers].sort((a,b)=>(b.totalSpent||0)-(a.totalSpent||0));
+        el.innerHTML=`<div class="tw"><table><thead><tr><th>#</th><th>الزبون</th><th>المشتريات</th><th>الزيارات</th><th>آخر زيارة</th><th>الدرجة</th></tr></thead><tbody>`+
+            sorted.map((c,i)=>{const lg=getLoyaltyGrade(c);return`<tr><td>${i+1}</td><td><strong>${c.name}</strong></td><td>${fnum(c.totalSpent||0)}</td><td>${c.invoiceCount||0}</td><td>${c.lastVisit||'-'}</td><td><span style="color:${lg.color};font-weight:600"><i class="fas ${lg.icon}"></i> ${lg.grade}</span></td></tr>`}).join('')+
+            '</tbody></table></div>';
+    }
+}
+
+// ========== الاعدادات ==========
+function renderSettings(){
+    const el=document.getElementById('settingsContent');
+    if(setTab==='shop'){
+        el.innerHTML=`<form onsubmit="saveCfg(event)" style="margin-top:16px">
+            <div class="fr"><div class="fg"><label>اسم المتجر</label><input type="text" id="cfgShop" value="${cfg.shop}"></div>
+            <div class="fg"><label>الهاتف</label><input type="text" id="cfgPhone" value="${cfg.phone||''}"></div></div>
+            <div class="fr"><div class="fg"><label>العنوان</label><input type="text" id="cfgAddr" value="${cfg.address||''}"></div>
+            <div class="fg"><label>العملة</label><select id="cfgCurr"><option value="د.ع" ${cfg.currency==='د.ع'?'selected':''}>دينار عراقي</option><option value="$" ${cfg.currency==='$'?'selected':''}>دولار</option></select></div></div>
+            <div class="fr"><div class="fg"><label>بادئة الفاتورة</label><input type="text" id="cfgPre" value="${cfg.prefix}"></div>
+            <div class="fg"><label>أيام الأمان (للمخزون)</label><input type="number" id="cfgSafe" value="${cfg.safetyDays||3}" min="1" max="30"></div></div>
+            <button type="submit" class="btn btn-p"><i class="fas fa-save"></i> حفظ</button></form>`;
+    }else if(setTab==='payment'){
+        const pay=cfg.epay||{};
+        el.innerHTML=`<div style="margin-top:16px">
+            <div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:16px;margin-bottom:16px">
+                <h3 style="font-size:.95rem;margin-bottom:8px"><i class="fas fa-info-circle" style="color:var(--p)"></i> كيف يعمل الدفع الالكتروني؟</h3>
+                <p style="font-size:.85rem;color:var(--t)">عند اختيار دفع الكتروني في نقطة البيع، يُولّد البرنامج <strong>رابط دفع + رمز QR</strong> يرسله للزبون عبر واتساب. الزبون يفتح الرابط ويدفع من تطبيقه. أدخل بيانات حساباتك هنا:</p>
+            </div>
+            <form onsubmit="savePayCfg(event)">
+            <div style="background:#fff;border:2px solid #e2e8f0;border-radius:10px;padding:16px;margin-bottom:12px">
+                <h3 style="font-size:.9rem;margin-bottom:10px;color:#0f172a"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='10' fill='%230066FF'/><text x='10' y='14' text-anchor='middle' font-size='10' fill='white' font-weight='bold'>Z</text></svg>" style="vertical-align:middle"> زين كاش (ZainCash)</h3>
+                <div class="fr"><div class="fg"><label>رقم المحفظة</label><input type="text" id="payZainNum" value="${pay.zainNum||''}" placeholder="07xxxxxxxxx" inputmode="tel"></div>
+                <div class="fg"><label>اسم صاحب المحفظة</label><input type="text" id="payZainName" value="${pay.zainName||''}" placeholder="الاسم كما في زين كاش"></div></div>
+            </div>
+            <div style="background:#fff;border:2px solid #e2e8f0;border-radius:10px;padding:16px;margin-bottom:12px">
+                <h3 style="font-size:.9rem;margin-bottom:10px;color:#0f172a"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='10' fill='%23E31937'/><text x='10' y='14' text-anchor='middle' font-size='10' fill='white' font-weight='bold'>Q</text></svg>" style="vertical-align:middle"> كي كارد (Qi Card)</h3>
+                <div class="fr"><div class="fg"><label>رقم البطاقة / الحساب</label><input type="text" id="payQiNum" value="${pay.qiNum||''}" placeholder="رقم الحساب"></div>
+                <div class="fg"><label>اسم صاحب الحساب</label><input type="text" id="payQiName" value="${pay.qiName||''}" placeholder="الاسم كما في كي كارد"></div></div>
+            </div>
+            <div style="background:#fff;border:2px solid #e2e8f0;border-radius:10px;padding:16px;margin-bottom:12px">
+                <h3 style="font-size:.9rem;margin-bottom:10px;color:#0f172a"><i class="fas fa-university" style="color:var(--p)"></i> تحويل مصرفي</h3>
+                <div class="fr"><div class="fg"><label>اسم البنك</label><input type="text" id="payBankName" value="${pay.bankName||''}" placeholder="مصرف الرشيد، الرافدين..."></div>
+                <div class="fg"><label>رقم الحساب / IBAN</label><input type="text" id="payBankAcc" value="${pay.bankAcc||''}" placeholder="رقم الحساب"></div></div>
+                <div class="fg"><label>اسم صاحب الحساب</label><input type="text" id="payBankHolder" value="${pay.bankHolder||''}" placeholder="الاسم الكامل"></div>
+            </div>
+            <button type="submit" class="btn btn-p"><i class="fas fa-save"></i> حفظ بيانات الدفع</button>
+            </form></div>`;
+    }else if(setTab==='users'){
+        el.innerHTML=`<div style="margin-top:16px">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+                <button class="btn btn-p" onclick="addUserPrompt()"><i class="fas fa-user-plus"></i> اضافة بائع</button>
+                <button class="btn btn-o" onclick="showChangePassword()"><i class="fas fa-key"></i> تغيير كلمة المرور</button>
+            </div>
+            <div class="tw"><table><thead><tr><th>الاسم</th><th>الدور</th><th>تاريخ الانشاء</th><th>اجراء</th></tr></thead><tbody>`+
+            users.map(u=>`<tr><td><strong>${u.name}</strong></td><td>${u.role==='admin'?'مدير':'بائع'}</td><td>${u.created?u.created.split('T')[0]:'-'}</td><td>
+                <button class="bi" style="background:var(--warn)" onclick="showChangePasswordFor('${u.id}')" title="تغيير كلمة المرور"><i class="fas fa-key"></i></button>
+                ${u.role!=='admin'?`<button class="bi" style="background:var(--err)" onclick="delUser('${u.id}')" title="حذف"><i class="fas fa-trash"></i></button>`:''}</td></tr>`).join('')+
+            '</tbody></table></div></div>';
+    }else if(setTab==='backup'){
+        el.innerHTML=`<div style="margin-top:16px;text-align:center">
+            <button class="btn btn-p" style="padding:16px 30px;font-size:1rem" onclick="exportAll()"><i class="fas fa-download"></i> تصدير نسخة احتياطية</button>
+            <div style="margin:20px 0"><p style="color:var(--t2);font-size:.85rem">او</p></div>
+            <button class="btn btn-o" style="padding:16px 30px;font-size:1rem" onclick="document.getElementById('impFile').click()"><i class="fas fa-upload"></i> استيراد نسخة</button>
+            <input type="file" id="impFile" accept=".json" style="display:none" onchange="importAll(event)">
+            </div>`;
+    }
+}
+function savePayCfg(e){
+    e.preventDefault();
+    if(!cfg.epay)cfg.epay={};
+    cfg.epay.zainNum=document.getElementById('payZainNum').value.trim();
+    cfg.epay.zainName=document.getElementById('payZainName').value.trim();
+    cfg.epay.qiNum=document.getElementById('payQiNum').value.trim();
+    cfg.epay.qiName=document.getElementById('payQiName').value.trim();
+    cfg.epay.bankName=document.getElementById('payBankName').value.trim();
+    cfg.epay.bankAcc=document.getElementById('payBankAcc').value.trim();
+    cfg.epay.bankHolder=document.getElementById('payBankHolder').value.trim();
+    S('cfg',cfg);toast('تم حفظ بيانات الدفع الالكتروني');
+}
+
+// ========== الدفع الالكتروني ==========
+function onPaymentChange(){
+    const method=document.getElementById('posPayment').value;
+    const ePayDiv=document.getElementById('ePayInfo');
+    const mixDiv=document.getElementById('mixedPayInfo');
+    const total=cart.reduce((s,c)=>s+c.total,0);
+    ePayDiv.classList.add('hide');
+    mixDiv.classList.add('hide');
+    if(method==='زين كاش'||method==='كي كارد'||method==='تحويل'||method==='بطاقة'){
+        const pay=cfg.epay||{};
+        let info='';
+        if(method==='زين كاش'){
+            if(!pay.zainNum){info='<p style="color:var(--err)"><i class="fas fa-exclamation-triangle"></i> لم تُدخل رقم محفظة زين كاش — اذهب للاعدادات > الدفع الالكتروني</p>'}
+            else{info=`<div style="text-align:center">
+                <p style="font-weight:700;margin-bottom:6px"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='10' fill='%230066FF'/><text x='10' y='14' text-anchor='middle' font-size='10' fill='white' font-weight='bold'>Z</text></svg>" style="vertical-align:middle"> ارسل ${fnum(total)} ${cfg.currency} عبر زين كاش الى:</p>
+                <p style="font-size:1.3rem;font-weight:700;direction:ltr;color:var(--p)">${pay.zainNum}</p>
+                <p style="font-size:.85rem;color:var(--t2)">باسم: ${pay.zainName}</p>
+                <div style="margin-top:10px;display:flex;gap:8px;justify-content:center">
+                    <button class="btn btn-s" style="font-size:.8rem" onclick="sendPayLink('zaincash')"><i class="fab fa-whatsapp"></i> ارسل للزبون</button>
+                    <button class="btn btn-o" style="font-size:.8rem" onclick="copyPayInfo('zaincash')"><i class="fas fa-copy"></i> نسخ</button>
+                </div>
+                ${genQRCode(pay.zainNum+' | '+fnum(total)+' '+cfg.currency)}
+            </div>`}
+        }else if(method==='كي كارد'){
+            if(!pay.qiNum){info='<p style="color:var(--err)"><i class="fas fa-exclamation-triangle"></i> لم تُدخل رقم كي كارد — اذهب للاعدادات > الدفع الالكتروني</p>'}
+            else{info=`<div style="text-align:center">
+                <p style="font-weight:700;margin-bottom:6px"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='10' cy='10' r='10' fill='%23E31937'/><text x='10' y='14' text-anchor='middle' font-size='10' fill='white' font-weight='bold'>Q</text></svg>" style="vertical-align:middle"> ارسل ${fnum(total)} ${cfg.currency} عبر كي كارد الى:</p>
+                <p style="font-size:1.3rem;font-weight:700;direction:ltr;color:var(--p)">${pay.qiNum}</p>
+                <p style="font-size:.85rem;color:var(--t2)">باسم: ${pay.qiName}</p>
+                <div style="margin-top:10px;display:flex;gap:8px;justify-content:center">
+                    <button class="btn btn-s" style="font-size:.8rem" onclick="sendPayLink('qicard')"><i class="fab fa-whatsapp"></i> ارسل للزبون</button>
+                    <button class="btn btn-o" style="font-size:.8rem" onclick="copyPayInfo('qicard')"><i class="fas fa-copy"></i> نسخ</button>
+                </div>
+                ${genQRCode(pay.qiNum+' | '+fnum(total)+' '+cfg.currency)}
+            </div>`}
+        }else if(method==='تحويل'){
+            if(!pay.bankAcc){info='<p style="color:var(--err)"><i class="fas fa-exclamation-triangle"></i> لم تُدخل بيانات الحساب البنكي — اذهب للاعدادات > الدفع الالكتروني</p>'}
+            else{info=`<div style="text-align:center">
+                <p style="font-weight:700;margin-bottom:6px"><i class="fas fa-university" style="color:var(--p)"></i> حوّل ${fnum(total)} ${cfg.currency} الى:</p>
+                <p style="font-size:.85rem"><strong>البنك:</strong> ${pay.bankName}</p>
+                <p style="font-size:1.1rem;font-weight:700;direction:ltr;color:var(--p)">${pay.bankAcc}</p>
+                <p style="font-size:.85rem;color:var(--t2)">باسم: ${pay.bankHolder}</p>
+                <div style="margin-top:10px;display:flex;gap:8px;justify-content:center">
+                    <button class="btn btn-s" style="font-size:.8rem" onclick="sendPayLink('bank')"><i class="fab fa-whatsapp"></i> ارسل للزبون</button>
+                    <button class="btn btn-o" style="font-size:.8rem" onclick="copyPayInfo('bank')"><i class="fas fa-copy"></i> نسخ</button>
+                </div>
+            </div>`}
+        }else if(method==='بطاقة'){
+            info=`<div style="text-align:center;padding:8px">
+                <i class="fab fa-cc-visa" style="font-size:2rem;color:#1a1f71;margin-left:8px"></i>
+                <i class="fab fa-cc-mastercard" style="font-size:2rem;color:#eb001b;margin-left:8px"></i>
+                <p style="margin-top:8px;font-size:.85rem;color:var(--t)">الدفع بالبطاقة يتم عبر <strong>جهاز POS المصرفي</strong> المتصل بحسابك</p>
+                <p style="font-size:.8rem;color:var(--t2);margin-top:4px"><i class="fas fa-info-circle"></i> مرّر البطاقة على الجهاز — المبلغ: <strong>${fnum(total)} ${cfg.currency}</strong></p>
+            </div>`;
+        }
+        document.getElementById('ePayContent').innerHTML=info;
+        ePayDiv.classList.remove('hide');
+    }else if(method==='مختلط'){
+        mixDiv.classList.remove('hide');
+        document.getElementById('mixCash').value='';
+        document.getElementById('mixElec').value=fnum(total);
+    }
+}
+function calcMixRemain(){
+    const total=cart.reduce((s,c)=>s+c.total,0);
+    const cash=+document.getElementById('mixCash').value||0;
+    document.getElementById('mixElec').value=fnum(Math.max(0,total-cash));
+}
+function genQRCode(data){
+    // QR Code بسيط بـ SVG — جدول 21x21 مبسط
+    // نستخدم API مجاني لتوليد QR (يعمل اوفلاين بعد التخزين)
+    const url='https://api.qrserver.com/v1/create-qr-code/?size=150x150&data='+encodeURIComponent(data);
+    return `<div style="margin-top:10px"><img src="${url}" alt="QR" style="border-radius:8px;border:2px solid var(--b)" onerror="this.style.display='none'"><p style="font-size:.75rem;color:var(--t2);margin-top:4px">امسح الرمز بالكاميرا</p></div>`;
+}
+function getPayMsg(type){
+    const total=cart.reduce((s,c)=>s+c.total,0);
+    const pay=cfg.epay||{};
+    if(type==='zaincash')return `السلام عليكم\nمبلغ الفاتورة: ${fnum(total)} ${cfg.currency}\nارسل المبلغ عبر زين كاش الى:\nرقم: ${pay.zainNum}\nباسم: ${pay.zainName}\n\n${cfg.shop}`;
+    if(type==='qicard')return `السلام عليكم\nمبلغ الفاتورة: ${fnum(total)} ${cfg.currency}\nارسل المبلغ عبر كي كارد الى:\nرقم: ${pay.qiNum}\nباسم: ${pay.qiName}\n\n${cfg.shop}`;
+    if(type==='bank')return `السلام عليكم\nمبلغ الفاتورة: ${fnum(total)} ${cfg.currency}\nحوّل المبلغ الى:\nبنك: ${pay.bankName}\nحساب: ${pay.bankAcc}\nباسم: ${pay.bankHolder}\n\n${cfg.shop}`;
+    return '';
+}
+function sendPayLink(type){
+    const custId=document.getElementById('posCustomer').value;
+    const cust=custId?customers.find(x=>x.id===custId):null;
+    const msg=encodeURIComponent(getPayMsg(type));
+    if(cust&&cust.phone){window.open('https://wa.me/964'+cust.phone.replace(/^0/,'')+'?text='+msg,'_blank')}
+    else{
+        // نسخ الرسالة ثم فتح واتساب
+        navigator.clipboard.writeText(getPayMsg(type)).then(()=>toast('تم نسخ رسالة الدفع — الصقها في واتساب','ok'));
+        window.open('https://wa.me/?text='+msg,'_blank');
+    }
+}
+function copyPayInfo(type){
+    navigator.clipboard.writeText(getPayMsg(type)).then(()=>toast('تم النسخ','ok')).catch(()=>toast('فشل النسخ','er'));
+}
+
+function saveCfg(e){
+    e.preventDefault();
+    cfg.shop=document.getElementById('cfgShop').value.trim();cfg.phone=document.getElementById('cfgPhone').value.trim();
+    cfg.address=document.getElementById('cfgAddr').value.trim();cfg.currency=document.getElementById('cfgCurr').value;
+    cfg.prefix=document.getElementById('cfgPre').value.trim();cfg.safetyDays=+document.getElementById('cfgSafe').value||3;
+    S('cfg',cfg);document.getElementById('appShopName').textContent=cfg.shop;toast('تم الحفظ');
+}
+function addUserPrompt(){
+    const name=prompt('اسم البائع:');if(!name)return;
+    const pin=prompt('رمز الدخول (4 خانات على الاقل):');if(!pin||pin.length<4){toast('الرمز قصير','er');return}
+    users.push({id:gid(),name:name.trim(),pin:hashPin(pin),role:'seller',created:new Date().toISOString()});
+    S('users',users);renderSettings();toast('تم اضافة '+name);
+}
+function delUser(id){if(!confirm('حذف هذا المستخدم؟'))return;users=users.filter(u=>u.id!==id);S('users',users);renderSettings()}
+
+// ===== تغيير كلمة المرور =====
+function showChangePassword(){
+    // تغيير كلمة مرور المستخدم الحالي
+    if(!curUser){toast('سجّل دخولك اولاً','er');return}
+    showChangePasswordFor(curUser.id);
+}
+function showChangePasswordFor(uid){
+    const u=users.find(x=>x.id===uid);if(!u)return;
+    document.getElementById('prodModalTitle').textContent='تغيير كلمة المرور — '+u.name;
+    document.getElementById('prodModalBody').innerHTML=`
+        <input type="hidden" id="cpUid" value="${uid}">
+        <div class="fg"><label>كلمة المرور الحالية</label><input type="password" id="cpOld" placeholder="ادخل كلمة المرور الحالية" ${curUser&&curUser.role==='admin'&&curUser.id!==uid?'value="admin-skip" disabled style="background:#f0f0f0"':''}></div>
+        <div class="fg"><label>كلمة المرور الجديدة</label><input type="password" id="cpNew" placeholder="4 خانات على الاقل" minlength="4"></div>
+        <div class="fg"><label>تأكيد كلمة المرور الجديدة</label><input type="password" id="cpNew2" placeholder="اعد كتابة كلمة المرور"></div>
+        <div id="cpErr" style="color:var(--err);font-size:.85rem;min-height:1.2em"></div>`;
+    // تغيير زر الحفظ ليعمل مع تغيير كلمة المرور
+    const modal=document.getElementById('productModal');
+    const saveBtn=modal.querySelector('.mf .btn-p');
+    saveBtn.setAttribute('onclick','doChangePassword()');
+    saveBtn.innerHTML='<i class="fas fa-key"></i> تغيير';
+    openM('productModal');
+}
+function doChangePassword(){
+    const uid=document.getElementById('cpUid').value;
+    const u=users.find(x=>x.id===uid);if(!u)return;
+    const err=document.getElementById('cpErr');
+    const oldP=document.getElementById('cpOld');
+    const newP=document.getElementById('cpNew').value;
+    const newP2=document.getElementById('cpNew2').value;
+    // التحقق من كلمة المرور الحالية (المدير يمكنه تغيير كلمة مرور الآخرين بدون الحالية)
+    if(!oldP.disabled&&!checkPin(u,oldP.value)){err.textContent='كلمة المرور الحالية غير صحيحة';return}
+    if(newP.length<4){err.textContent='كلمة المرور الجديدة 4 خانات على الاقل';return}
+    if(newP!==newP2){err.textContent='كلمتا المرور غير متطابقتين';return}
+    u.pin=hashPin(newP);
+    S('users',users);
+    closeM('productModal');
+    // اعادة زر الحفظ الاصلي
+    const modal=document.getElementById('productModal');
+    const saveBtn=modal.querySelector('.mf .btn-p');
+    saveBtn.setAttribute('onclick','saveProduct()');
+    saveBtn.innerHTML='<i class="fas fa-save"></i> حفظ';
+    toast('تم تغيير كلمة المرور بنجاح','ok');
+    renderSettings();
+}
+
+// ===== نسيت كلمة المرور =====
+function forgotPassword(){
+    // ارسال رمز الاستعادة عبر واتساب
+    const ph1=CONTACT_PHONES[0];
+    const msg=encodeURIComponent('السلام عليكم — نسيت كلمة المرور لتطبيق فاتورة المصفوفة\nاسم المتجر: '+(cfg?cfg.shop:'غير معروف')+'\nرقم الهاتف: '+(cfg?cfg.phone:''));
+    window.open('https://wa.me/964'+ph1+'?text='+msg,'_blank');
+    toast('سيتم التواصل معك لاستعادة كلمة المرور','ok');
+}
+
+// ========== النسخ الاحتياطي ==========
+function exportAll(){
+    const d={v:V,date:new Date().toISOString(),cfg,products,customers,invoices,expenses,users,cnt,salesLog,employees,attendance,advances};
+    const b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='نسخة_فاتورة_'+today()+'.json';a.click();toast('تم التصدير');
+}
+function importAll(e){
+    const f=e.target.files[0];if(!f)return;
+    const r=new FileReader();r.onload=ev=>{
+        try{const d=JSON.parse(ev.target.result);
+            if(!confirm('سيتم استبدال كل البيانات. متأكد؟'))return;
+            if(d.cfg){cfg=d.cfg;S('cfg',cfg)}if(d.products){products=d.products;S('prod',products)}
+            if(d.customers){customers=d.customers;S('cust',customers)}if(d.invoices){invoices=d.invoices;S('inv',invoices)}
+            if(d.expenses){expenses=d.expenses;S('exp',expenses)}if(d.users){users=d.users;S('users',users)}
+            if(d.cnt){cnt=d.cnt;localStorage.setItem(K.cnt,cnt)}if(d.salesLog){salesLog=d.salesLog;S('sales',salesLog)}if(d.employees){employees=d.employees;S('emp',employees)}if(d.attendance){attendance=d.attendance;S('att',attendance)}if(d.advances){advances=d.advances;S('adv',advances)}
+            toast('تم الاستيراد');startApp();
+        }catch{toast('ملف غير صالح','er')}
+    };r.readAsText(f);e.target.value='';
+}
+
+// ========== الكاميرا (باركود) ==========
+let camStream=null;
+function openCamera(){
+    openM('cameraModal');
+    const status=document.getElementById('camStatus');
+    if(status)status.textContent='جاري تشغيل الكاميرا...';
+    // كاميرا خلفية بدقة عالية للموبايل
+    navigator.mediaDevices.getUserMedia({
+        video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}
+    }).then(s=>{
+        camStream=s;
+        const video=document.getElementById('camVideo');
+        video.srcObject=s;
+        video.setAttribute('playsinline','true'); // مهم لـ iOS
+        video.play();
+        if(status)status.textContent='وجّه الكاميرا نحو الباركود...';
+        scanCamLoop();
+    }).catch(err=>{
+        toast('لا يمكن الوصول للكاميرا: '+err.message,'er');
+        if(status)status.textContent='فشل تشغيل الكاميرا — تحقق من الصلاحيات';
+    });
+}
+function closeCamera(){
+    if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}
+    closeM('cameraModal');
+}
+let _scanCount=0;
+function scanCamLoop(){
+    if(!camStream)return;
+    const video=document.getElementById('camVideo');
+    const canvas=document.getElementById('camCanvas');
+    const ctx=canvas.getContext('2d');
+    const status=document.getElementById('camStatus');
+    _scanCount=0;
+
+    if('BarcodeDetector' in window){
+        const detector=new BarcodeDetector({formats:['ean_13','ean_8','code_128','code_39','upc_a','upc_e','qr_code','itf','codabar']});
+        const tick=()=>{
+            if(!camStream)return;
+            if(video.readyState===video.HAVE_ENOUGH_DATA){
+                canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+                ctx.drawImage(video,0,0);
+                _scanCount++;
+                if(status&&_scanCount%30===0)status.textContent='جاري المسح... ('+Math.floor(_scanCount/30)+' ث)';
+                detector.detect(canvas).then(codes=>{
+                    if(codes.length>0){
+                        const code=codes[0].rawValue;
+                        const format=codes[0].format||'';
+                        closeCamera();
+                        toast('تم المسح: '+code+(format?' ('+format+')':''),'ok');
+                        // توجيه حسب الوضع الحالي
+                        processScan(code);
+                        // اهتزاز الموبايل كتأكيد
+                        if(navigator.vibrate)navigator.vibrate(100);
+                        return;
+                    }
+                    requestAnimationFrame(tick);
+                }).catch(()=>requestAnimationFrame(tick));
+            }else{requestAnimationFrame(tick)}
+        };
+        requestAnimationFrame(tick);
+    }else{
+        // متصفح لا يدعم BarcodeDetector — حاول ادخال يدوي
+        if(status)status.innerHTML='<span style="color:var(--warn)">متصفحك لا يدعم المسح التلقائي</span><br>ادخل الباركود يدوياً في حقل الادخال';
+        toast('متصفحك لا يدعم مسح الباركود بالكاميرا — استخدم حقل الادخال','warn');
+    }
+}
+
+// ========== الطباعة ==========
+function viewInv(id){
+    const inv=invoices.find(x=>x.id===id);if(!inv)return;
+    const c=customers.find(x=>x.id===inv.customerId);
+    const paid=inv.payments?inv.payments.reduce((s,p)=>s+p.amount,0):0;
+    document.getElementById('invViewBody').innerHTML=`<div class="inv-print" id="printArea" data-inv-id="${id}">
+        <div style="display:flex;justify-content:space-between;border-bottom:3px solid var(--p);padding-bottom:16px;margin-bottom:20px">
+            <div><h2 style="color:var(--p)">${cfg.shop}</h2><p style="font-size:.85rem;color:var(--t2)">${cfg.address||''}</p><p style="font-size:.85rem;color:var(--t2)">${cfg.phone||''}</p></div>
+            <div style="text-align:left"><h3 style="color:var(--p);font-size:1.5rem">فاتورة</h3><p style="font-size:.85rem">${inv.number}</p><p style="font-size:.85rem">${inv.date}</p><p style="font-size:.85rem">${inv.paymentMethod}</p></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+            <div><h4 style="color:var(--p);font-size:.9rem;margin-bottom:6px">الزبون</h4><p>${c?c.name:'نقدي'}</p><p style="font-size:.85rem">${c?c.phone||'':''}</p></div>
+            <div><h4 style="color:var(--p);font-size:.9rem;margin-bottom:6px">البائع</h4><p>${inv.seller||'-'}</p></div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:16px"><thead><tr><th style="background:var(--p);color:white;padding:8px;text-align:right">#</th><th style="background:var(--p);color:white;padding:8px;text-align:right">المنتج</th><th style="background:var(--p);color:white;padding:8px;text-align:right">الكمية</th><th style="background:var(--p);color:white;padding:8px;text-align:right">السعر</th><th style="background:var(--p);color:white;padding:8px;text-align:right">الاجمالي</th></tr></thead><tbody>`+
+        inv.items.map((it,i)=>`<tr><td style="padding:6px;border-bottom:1px solid var(--b)">${i+1}</td><td style="padding:6px;border-bottom:1px solid var(--b)">${it.name}</td><td style="padding:6px;border-bottom:1px solid var(--b)">${it.qty}</td><td style="padding:6px;border-bottom:1px solid var(--b)">${fnum(it.price)}</td><td style="padding:6px;border-bottom:1px solid var(--b)">${fnum(it.total)}</td></tr>`).join('')+
+        `</tbody></table>
+        <div style="display:flex;justify-content:flex-start"><table style="width:250px"><tr><td>الاجمالي:</td><td style="font-weight:700;font-size:1.1rem;color:var(--p)">${fnum(inv.total)} ${cfg.currency}</td></tr><tr><td>المدفوع:</td><td style="color:var(--ok)">${fnum(paid)}</td></tr><tr><td>المتبقي:</td><td style="color:var(--err)">${fnum(inv.total-paid)}</td></tr></table></div>
+        <div style="margin-top:30px;display:flex;justify-content:space-between"><div style="text-align:center"><div style="width:120px;border-top:1px solid var(--t2);margin:30px auto 6px"></div>توقيع البائع</div><div style="text-align:center"><div style="width:120px;border-top:1px solid var(--t2);margin:30px auto 6px"></div>توقيع المشتري</div></div>
+        <p style="text-align:center;margin-top:20px;font-size:.8rem;color:var(--t2)">${cfg.footerNote||''}</p>
+        </div>`;
+    openM('invViewModal');
+}
+function printInv(mode){
+    const inv=invoices.find(x=>x.id===document.getElementById('printArea')?.dataset?.invId);
+    if(!inv){
+        // طباعة من محتوى printArea مباشرة
+        const w=window.open('','_blank');
+        w.document.write('<!DOCTYPE html><html lang=ar dir=rtl><head><meta charset=UTF-8><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Segoe UI,Tahoma,sans-serif;direction:rtl;padding:20px}table{width:100%;border-collapse:collapse}th,td{padding:6px 8px;text-align:right}th{background:#333;color:white}td{border-bottom:1px solid #ddd}</style></head><body>'+document.getElementById('printArea').innerHTML+'</body></html>');
+        w.document.close();setTimeout(()=>w.print(),300);
+        return;
+    }
+    if(mode==='a4')printInvA4(inv);
+    else printInvReceipt(inv);
+}
+function printInvReceipt(inv){
+    const c=customers.find(x=>x.id===inv.customerId);
+    const paid=inv.payments?inv.payments.reduce((s,p)=>s+p.amount,0):0;
+    const remain=inv.total-paid;
+    const w=window.open('','_blank');
+    let html=`<!DOCTYPE html><html lang=ar dir=rtl><head><meta charset=UTF-8>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Courier New',monospace;direction:rtl;width:72mm;max-width:72mm;padding:2mm;font-size:11px;color:#000}
+.center{text-align:center}
+.bold{font-weight:700}
+.sep{border-top:1px dashed #000;margin:4px 0}
+.sep2{border-top:2px solid #000;margin:4px 0}
+table{width:100%;border-collapse:collapse}
+td{padding:2px 0;vertical-align:top;font-size:11px}
+.r{text-align:left;direction:ltr}
+.item-row td{border-bottom:1px dotted #ccc}
+.total-row td{font-weight:700;font-size:13px;padding-top:4px}
+h1{font-size:16px;margin-bottom:2px}
+h2{font-size:13px;margin-bottom:1px}
+@media print{
+    @page{size:72mm auto;margin:0}
+    body{width:72mm;padding:2mm}
+}
+</style></head><body>`;
+    // رأس الفاتورة
+    html+=`<div class="center">
+        <h1>${cfg.shop}</h1>
+        ${cfg.address?'<div>'+cfg.address+'</div>':''}
+        ${cfg.phone?'<div>هاتف: '+cfg.phone+'</div>':''}
+    </div>
+    <div class="sep2"></div>
+    <div class="center bold" style="font-size:14px;margin:4px 0">فاتورة مبيعات</div>
+    <div class="sep"></div>`;
+    // معلومات الفاتورة
+    html+=`<table>
+        <tr><td>رقم:</td><td class="r">${inv.number}</td></tr>
+        <tr><td>تاريخ:</td><td class="r">${inv.date}</td></tr>
+        ${c?'<tr><td>الزبون:</td><td class="r">'+c.name+'</td></tr>':''}
+        <tr><td>الدفع:</td><td class="r">${inv.paymentMethod}</td></tr>
+        ${inv.seller?'<tr><td>البائع:</td><td class="r">'+inv.seller+'</td></tr>':''}
+    </table>
+    <div class="sep2"></div>`;
+    // المنتجات
+    html+=`<table>
+        <tr style="font-weight:700"><td>المنتج</td><td class="r" style="width:25px">عدد</td><td class="r" style="width:50px">سعر</td><td class="r" style="width:55px">مجموع</td></tr>
+        <tr><td colspan="4"><div class="sep"></div></td></tr>`;
+    inv.items.forEach(it=>{
+        html+=`<tr class="item-row"><td>${it.name}</td><td class="r">${it.qty}</td><td class="r">${fnum(it.price)}</td><td class="r">${fnum(it.total)}</td></tr>`;
+    });
+    html+=`</table><div class="sep2"></div>`;
+    // المجاميع
+    html+=`<table>
+        <tr class="total-row"><td>الاجمالي:</td><td class="r">${fnum(inv.total)} ${cfg.currency}</td></tr>`;
+    if(paid>0&&paid<inv.total){
+        html+=`<tr><td>المدفوع:</td><td class="r">${fnum(paid)}</td></tr>`;
+        html+=`<tr><td style="color:#c00">المتبقي:</td><td class="r" style="color:#c00">${fnum(remain)}</td></tr>`;
+    }else if(paid>=inv.total){
+        html+=`<tr><td style="color:#060">المدفوع:</td><td class="r" style="color:#060">مدفوعة بالكامل</td></tr>`;
+    }
+    html+=`</table><div class="sep"></div>`;
+    // عدد الاصناف
+    html+=`<div class="center" style="font-size:10px;margin:4px 0">عدد الاصناف: ${inv.items.length} | عدد القطع: ${inv.items.reduce((s,i)=>s+i.qty,0)}</div>`;
+    // تذييل
+    html+=`<div class="sep"></div>
+    <div class="center" style="margin:6px 0">
+        ${cfg.footerNote?'<div>'+cfg.footerNote+'</div>':''}
+        <div style="font-size:9px;margin-top:4px;color:#666">فاتورة المصفوفة الذكية v${V}</div>
+    </div>`;
+    html+=`</body></html>`;
+    w.document.write(html);
+    w.document.close();
+    setTimeout(()=>w.print(),300);
+}
+function printInvA4(inv){
+    const c=customers.find(x=>x.id===inv.customerId);
+    const paid=inv.payments?inv.payments.reduce((s,p)=>s+p.amount,0):0;
+    const w=window.open('','_blank');
+    w.document.write('<!DOCTYPE html><html lang=ar dir=rtl><head><meta charset=UTF-8><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Segoe UI,Tahoma,sans-serif;direction:rtl;padding:20px}table{width:100%;border-collapse:collapse}th,td{padding:6px 8px;text-align:right}th{background:#333;color:white}td{border-bottom:1px solid #ddd}</style></head><body>'+document.getElementById('printArea').innerHTML+'</body></html>');
+    w.document.close();setTimeout(()=>w.print(),300);
+}
+
+// ========== التقارير ==========
+function genReport(){
+    const from=document.getElementById('repFrom').value;const to=document.getElementById('repTo').value;
+    let f=invoices;if(from)f=f.filter(i=>i.date>=from);if(to)f=f.filter(i=>i.date<=to);
+    const totalSales=f.reduce((s,i)=>s+i.total,0);const totalCost=f.reduce((s,i)=>s+(i.totalCost||0),0);
+    const totalPaid=f.reduce((s,i)=>s+(i.payments?i.payments.reduce((ps,p)=>ps+p.amount,0):0),0);
+    const days=from&&to?daysBetween(from,to)||1:30;
+    const dailyExp=expenses.entered?Math.round((expenses.rent+expenses.elec+expenses.water+expenses.salary+expenses.other)/30):0;
+    document.getElementById('repResults').innerHTML=`
+        <div class="stats"><div class="stat"><div class="stat-i bl"><i class="fas fa-file-invoice"></i></div><div><h3>${f.length}</h3><p>فواتير</p></div></div>
+        <div class="stat"><div class="stat-i gr"><i class="fas fa-money-bill-wave"></i></div><div><h3>${fnum(totalSales)}</h3><p>اجمالي المبيعات</p></div></div>
+        <div class="stat"><div class="stat-i or"><i class="fas fa-arrow-up"></i></div><div><h3>${fnum(totalSales-totalCost)}</h3><p>الربح الاجمالي</p></div></div>
+        <div class="stat"><div class="stat-i pk"><i class="fas fa-star"></i></div><div><h3>${fnum(totalSales-totalCost-dailyExp*days)}</h3><p>الربح الصافي (تقريبي)</p></div></div>
+        <div class="stat"><div class="stat-i rd"><i class="fas fa-hand-holding-usd"></i></div><div><h3>${fnum(totalSales-totalPaid)}</h3><p>ديون غير مدفوعة</p></div></div></div>`;
+}
+function exportCSV(){
+    let csv='\uFEFF'+'رقم,تاريخ,زبون,مبلغ,تكلفة,ربح,مدفوع,حالة,بائع\n';
+    invoices.forEach(inv=>{const c=customers.find(x=>x.id===inv.customerId);const paid=inv.payments?inv.payments.reduce((s,p)=>s+p.amount,0):0;
+        csv+=`${inv.number},${inv.date},${c?c.name:'نقدي'},${inv.total},${inv.totalCost||0},${inv.total-(inv.totalCost||0)},${paid},${paid>=inv.total?'مدفوعة':'غير مدفوعة'},${inv.seller||''}\n`});
+    const b=new Blob([csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='تقرير_'+today()+'.csv';a.click();toast('تم التصدير');
+}
+
+// ========== الترخيص ==========
+function getLic(){return L('lic')}
+function checkLicense(){
+    const lic=getLic();
+    if(!lic)return false;
+    if(lic.type==='full')return true;
+    if(lic.type==='trial'){const exp=new Date(lic.expiry);return new Date()<=exp}
+    return false;
+}
+function trialDaysLeft(){const lic=getLic();if(!lic||lic.type!=='trial')return -1;return Math.ceil((new Date(lic.expiry)-new Date())/(86400000))}
+function gateTab(tab){
+    ['activate','buy','trial'].forEach(t=>{
+        document.getElementById('gPanel'+t.charAt(0).toUpperCase()+t.slice(1)).style.display=t===tab?'block':'none';
+        const btn=document.getElementById('gTab'+t.charAt(0).toUpperCase()+t.slice(1));
+        btn.style.background=t===tab?'#6366f1':'#fff';
+        btn.style.color=t===tab?'#fff':'#334155';
+        btn.style.borderColor=t===tab?'#6366f1':'#e2e8f0';
+    });
+}
+async function activateKey(){
+    const phone=document.getElementById('gatePhone').value.trim();
+    const key=document.getElementById('gateKeyInput').value.trim();
+    const err=document.getElementById('gateKeyErr');
+    if(!phone||phone.length<10){err.textContent='ادخل رقم هاتفك (نفس الرقم المُرسل عبر واتساب)';return}
+    if(!key){err.textContent='ادخل مفتاح التفعيل';return}
+    if(await verifyLicenseKey(key,phone)){
+        S('lic',{type:'full',key:key,phone:phone,date:new Date().toISOString()});
+        toast('تم التفعيل بنجاح! ترخيص دائم','ok');
+        document.getElementById('licenseGate').classList.add('hide');
+        licenseCheck();
+    }else{err.textContent='مفتاح غير صحيح — تأكد من الرقم والمفتاح معاً'}
+}
+function startTrial(){
+    const lic=getLic();
+    if(lic&&lic.type==='trial'){toast('انت بالفعل في الفترة التجريبية','warn');document.getElementById('licenseGate').classList.add('hide');licenseCheck();return}
+    if(lic&&lic.type==='full'){document.getElementById('licenseGate').classList.add('hide');licenseCheck();return}
+    const exp=new Date();exp.setDate(exp.getDate()+TRIAL_DAYS);
+    S('lic',{type:'trial',date:new Date().toISOString(),expiry:exp.toISOString()});
+    toast('بدأت الفترة التجريبية — '+TRIAL_DAYS+' يوم مجاناً','ok');
+    document.getElementById('licenseGate').classList.add('hide');
+    licenseCheck();
+}
+function licenseCheck(){
+    if(!checkLicense()){
+        document.getElementById('setupWizard').classList.add('hide');
+        document.getElementById('loginScreen').classList.add('hide');
+        document.getElementById('mainApp').classList.add('hide');
+        const gate=document.getElementById('licenseGate');
+        gate.classList.remove('hide');gate.style.display='flex';
+        return false;
+    }
+    // الترخيص صالح — انتقل لتسجيل الدخول مباشرة
+    document.getElementById('licenseGate').classList.add('hide');
+    document.getElementById('licenseGate').style.display='none';
+    showLogin();
+    return true;
+}
+function renderLicense(){
+    const lic=getLic();const el=document.getElementById('licenseContent');
+    if(!lic){el.innerHTML='<div style="text-align:center;padding:30px"><i class="fas fa-times-circle" style="font-size:2.5rem;color:var(--err)"></i><h3 style="margin:10px 0">غير مفعّل</h3></div>';return}
+    if(lic.type==='trial'){
+        const days=trialDaysLeft();
+        el.innerHTML=`<div style="text-align:center;padding:30px;background:${days<=7?'#fef2f2':'#f0fdf4'};border-radius:12px;margin:16px">
+            <i class="fas ${days<=0?'fa-times-circle':'fa-clock'}" style="font-size:2.5rem;color:${days<=0?'var(--err)':'var(--warn)'}"></i>
+            <h3 style="margin:10px 0">${days<=0?'انتهت الفترة التجريبية':'فترة تجريبية'}</h3>
+            <p style="font-size:1.2rem;font-weight:700;color:${days<=7?'var(--err)':'var(--ok)'}">${days>0?days+' يوم متبقي':'انتهت'}</p>
+            <p style="margin-top:8px;font-size:.85rem;color:var(--t2)">بدأت: ${lic.date.split('T')[0]}</p>
+        </div>
+        <div style="text-align:center;padding:16px">
+            <p style="font-weight:700;margin-bottom:8px"><i class="fas fa-key" style="color:var(--p)"></i> ادخل مفتاح التفعيل:</p>
+            <div class="fg"><label>رقم هاتفك</label><input type="tel" id="licPagePhone" placeholder="07xxxxxxxxx" maxlength="16" style="direction:ltr;text-align:center"></div>
+            <div class="fg"><label>المفتاح</label><input type="text" id="licPageKey" placeholder="الصق المفتاح هنا" style="text-align:center;direction:ltr;font-size:.8rem"></div>
+            <p id="licPageErr" style="color:var(--err);font-size:.8rem;min-height:1.2em"></p>
+            <button class="btn btn-p" onclick="activateFromPage()"><i class="fas fa-check"></i> تفعيل</button>
+        </div>
+        <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:14px;margin:16px;text-align:center">
+            <p style="font-weight:700;font-size:.9rem;margin-bottom:6px"><i class="fas fa-shopping-cart" style="color:var(--p)"></i> شراء ترخيص: ${LICENSE_PRICE} د.ع</p>
+            <p style="direction:ltr;font-weight:700">07808923210 — 07725786161</p>
+        </div>`;
+    }else{
+        el.innerHTML=`<div style="text-align:center;padding:30px;background:#f0fdf4;border-radius:12px;margin:16px">
+            <i class="fas fa-check-circle" style="font-size:2.5rem;color:var(--ok)"></i>
+            <h3 style="margin:10px 0;color:var(--ok)">ترخيص كامل — دائم</h3>
+            <p style="font-size:.85rem;color:var(--t2)">هاتف: ${lic.phone||'-'}</p>
+            <p style="font-size:.85rem;color:var(--t2)">تاريخ التفعيل: ${lic.date.split('T')[0]}</p>
+        </div>
+        <div style="padding:16px;margin:0 16px"><h3 style="margin-bottom:10px"><i class="fas fa-gavel"></i> شروط الترخيص</h3><ul style="font-size:.9rem;color:var(--t);line-height:2">
+            <li>الترخيص شخصي لجهاز واحد ومتجر واحد</li><li>يحق لك كل التحديثات المستقبلية مجاناً</li>
+            <li>لا يحق اعادة البيع او التوزيع</li><li>الدعم الفني عبر واتساب</li>
+        </ul></div>
+        `;
+    }
+}
+async function activateFromPage(){
+    const phone=document.getElementById('licPagePhone').value.trim();
+    const key=document.getElementById('licPageKey').value.trim();
+    const err=document.getElementById('licPageErr');
+    if(!phone||phone.length<10){err.textContent='ادخل رقم هاتفك';return}
+    if(!key){err.textContent='ادخل المفتاح';return}
+    if(await verifyLicenseKey(key,phone)){S('lic',{type:'full',key:key,phone:phone,date:new Date().toISOString()});toast('تم التفعيل — ترخيص دائم!','ok');renderLicense()}
+    else{err.textContent='مفتاح غير صحيح — تأكد من الرقم والمفتاح'}
+}
+// ========== التحديثات ==========
+let _updateUrl='';
+function checkForUpdates(){
+    // تجاوز الكاش بإضافة timestamp للرابط
+    const url=UPDATE_CHECK_URL+'?t='+Date.now();
+    fetch(url,{cache:'no-store',headers:{'Cache-Control':'no-cache'}}).then(r=>{
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        return r.json();
+    }).then(data=>{
+        if(data.version&&data.version!==V){
+            _updateUrl=data.url||'';
+            _updateVersion=data.version;
+            document.getElementById('updateMsg').textContent='يتوفر تحديث جديد: v'+data.version+' — '+(data.notes||'');
+            const b=document.getElementById('updateBanner');b.classList.remove('hide');b.style.display='flex';
+            toast('يتوفر تحديث جديد v'+data.version,'ok');
+        }else{toast('انت على آخر اصدار v'+V,'ok')}
+    }).catch(e=>{
+        console.log('Update check error:',e);
+        toast('تعذر التحقق — تحقق من اتصال الانترنت','wr');
+    });
+}
+let _updateVersion='';
+function doUpdate(){
+    toast('جاري التحديث...','in');
+    // 1. حذف كاش Service Worker
+    if('caches' in window){
+        caches.keys().then(keys=>{
+            return Promise.all(keys.map(k=>caches.delete(k)));
+        }).then(()=>{
+            console.log('Cache cleared');
+            // 2. اعادة تسجيل Service Worker
+            if('serviceWorker' in navigator){
+                navigator.serviceWorker.getRegistrations().then(regs=>{
+                    regs.forEach(r=>r.unregister());
+                });
+            }
+            // 3. اعادة تحميل الصفحة من الخادم
+            setTimeout(()=>{
+                window.location.href=(_updateUrl||window.location.href.split('?')[0])+'?updated='+Date.now();
+            },500);
+        });
+    }else{
+        // متصفح لا يدعم caches — اعادة تحميل مباشرة
+        window.location.href=(_updateUrl||window.location.href.split('?')[0])+'?updated='+Date.now();
+    }
+}
+
+// ========== PWA — تثبيت كتطبيق سطح مكتب ==========
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;
+    const ib=document.getElementById('installBtn');if(ib)ib.classList.remove('hide');
+    // اظهار بانر التثبيت الكبير
+    showInstallBanner();
+});
+function installApp(){
+    if(!deferredPrompt){
+        // عرض تعليمات التثبيت اليدوية
+        showManualInstallGuide();
+        return;
+    }
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(r=>{
+        if(r.outcome==='accepted'){toast('تم التثبيت كتطبيق سطح مكتب!','ok');hideInstallBanner()}
+        deferredPrompt=null;
+        const ib=document.getElementById('installBtn');if(ib)ib.classList.add('hide');
+    });
+}
+function isInstalledPWA(){
+    return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+}
+function showInstallBanner(){
+    if(isInstalledPWA())return; // مثبّت بالفعل
+    if(localStorage.getItem('installDismissed'))return; // رفض المستخدم سابقاً
+    let banner=document.getElementById('installBanner');
+    if(banner){banner.classList.remove('hide');return}
+    banner=document.createElement('div');
+    banner.id='installBanner';
+    banner.style.cssText='position:fixed;bottom:0;left:0;right:0;background:linear-gradient(135deg,#6366f1,#ec4899);color:#fff;padding:16px 20px;z-index:250;box-shadow:0 -4px 20px rgba(0,0,0,.3);animation:slideUp .4s';
+    banner.innerHTML=`
+        <style>@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}</style>
+        <div style="max-width:700px;margin:0 auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+            <div style="flex:1;min-width:200px">
+                <h3 style="font-size:1.1rem;margin-bottom:4px"><i class="fas fa-download"></i> ثبّت التطبيق على جهازك!</h3>
+                <p style="font-size:.85rem;opacity:.9">يعمل بدون انترنت — ايقونة على سطح المكتب — شاشة كاملة بدون متصفح</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-shrink:0">
+                <button onclick="installApp()" style="background:#fff;color:#6366f1;border:none;padding:10px 24px;border-radius:8px;font-weight:700;font-size:.95rem;cursor:pointer"><i class="fas fa-download"></i> تثبيت الان</button>
+                <button onclick="dismissInstallBanner()" style="background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.3);padding:10px 16px;border-radius:8px;font-size:.85rem;cursor:pointer">لاحقاً</button>
+            </div>
+        </div>`;
+    document.body.appendChild(banner);
+}
+function hideInstallBanner(){
+    const b=document.getElementById('installBanner');if(b)b.classList.add('hide');
+}
+function dismissInstallBanner(){
+    hideInstallBanner();
+    localStorage.setItem('installDismissed','1');
+}
+function showManualInstallGuide(){
+    // كشف نوع الجهاز
+    const ua=navigator.userAgent;
+    const isIOS=/iPad|iPhone|iPod/.test(ua);
+    const isAndroid=/Android/.test(ua);
+    const isChrome=/Chrome/.test(ua)&&!/Edge/.test(ua);
+    const isEdge=/Edg/.test(ua);
+    const isFirefox=/Firefox/.test(ua);
+    let steps='';
+    if(isIOS){
+        steps=`<div style="text-align:center;margin-bottom:16px">
+            <i class="fab fa-apple" style="font-size:2.5rem;color:#333"></i>
+            <h3 style="margin-top:8px">تثبيت على الايفون/الايباد</h3>
+        </div>
+        <ol style="font-size:.95rem;line-height:2.2;padding-right:24px">
+            <li>اضغط على زر <strong>المشاركة</strong> <span style="background:#007aff;color:#fff;padding:2px 8px;border-radius:4px;font-size:.8rem">↑</span> في اسفل الشاشة</li>
+            <li>مرّر للاسفل واختر <strong>"اضافة الى الشاشة الرئيسية"</strong></li>
+            <li>اضغط <strong>"اضافة"</strong> في الزاوية العليا</li>
+            <li>ستظهر ايقونة التطبيق على شاشتك الرئيسية!</li>
+        </ol>`;
+    }else if(isAndroid){
+        steps=`<div style="text-align:center;margin-bottom:16px">
+            <i class="fab fa-android" style="font-size:2.5rem;color:#3ddc84"></i>
+            <h3 style="margin-top:8px">تثبيت على اندرويد</h3>
+        </div>
+        <ol style="font-size:.95rem;line-height:2.2;padding-right:24px">
+            <li>اضغط على <strong>قائمة المتصفح</strong> <span style="background:#333;color:#fff;padding:2px 8px;border-radius:4px;font-size:.8rem">⋮</span> في الاعلى</li>
+            <li>اختر <strong>"اضافة الى الشاشة الرئيسية"</strong> او <strong>"تثبيت التطبيق"</strong></li>
+            <li>اضغط <strong>"تثبيت"</strong> او <strong>"اضافة"</strong></li>
+            <li>ستظهر ايقونة التطبيق — يعمل بشاشة كاملة!</li>
+        </ol>`;
+    }else{
+        steps=`<div style="text-align:center;margin-bottom:16px">
+            <i class="fas fa-desktop" style="font-size:2.5rem;color:#6366f1"></i>
+            <h3 style="margin-top:8px">تثبيت على الكمبيوتر</h3>
+        </div>
+        <ol style="font-size:.95rem;line-height:2.2;padding-right:24px">
+            ${isEdge?'<li>في شريط العنوان ستظهر ايقونة <strong>"تثبيت"</strong> على اليسار — اضغط عليها</li>':
+              isChrome?'<li>في شريط العنوان ستظهر ايقونة <strong>تثبيت</strong> <span style="background:#333;color:#fff;padding:2px 8px;border-radius:4px;font-size:.8rem">⊕</span> — اضغط عليها</li>':
+              '<li>استخدم <strong>Chrome</strong> او <strong>Edge</strong> لأفضل تجربة تثبيت</li>'}
+            <li>او من قائمة المتصفح <span style="background:#333;color:#fff;padding:2px 8px;border-radius:4px;font-size:.8rem">⋮</span> اختر <strong>"تثبيت فاتورة المصفوفة..."</strong></li>
+            <li>اضغط <strong>"تثبيت"</strong></li>
+            <li>ستظهر ايقونة على سطح المكتب — يعمل كتطبيق مستقل!</li>
+        </ol>`;
+    }
+    document.getElementById('prodModalTitle').textContent='تثبيت التطبيق';
+    document.getElementById('prodModalBody').innerHTML=`
+        <div style="padding:8px">${steps}
+            <div style="background:#f0fdf4;border-radius:10px;padding:14px;margin-top:16px;text-align:center">
+                <i class="fas fa-check-circle" style="color:#10b981;font-size:1.2rem"></i>
+                <p style="font-size:.85rem;color:#166534;margin-top:6px">بعد التثبيت يعمل <strong>بدون انترنت</strong> وبشاشة كاملة بدون شريط المتصفح!</p>
+            </div>
+        </div>`;
+    const modal=document.getElementById('productModal');
+    const saveBtn=modal.querySelector('.mf .btn-p');
+    saveBtn.setAttribute('onclick',"closeM('productModal')");
+    saveBtn.innerHTML='<i class="fas fa-check"></i> حسناً';
+    openM('productModal');
+}
+window.addEventListener('appinstalled',()=>{toast('فاتورة المصفوفة مثبتة على سطح المكتب!','ok');hideInstallBanner()});
+if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+        // فحص تحديث Service Worker كل 30 دقيقة
+        setInterval(()=>reg.update(),1800000);
+        // اذا وصل تحديث — اعلم المستخدم
+        reg.addEventListener('updatefound',()=>{
+            const nw=reg.installing;
+            if(nw)nw.addEventListener('statechange',()=>{
+                if(nw.state==='installed'&&navigator.serviceWorker.controller){
+                    toast('تحديث جاهز — اعد تشغيل التطبيق لتطبيقه','ok');
+                }
+            });
+        });
+    }).catch(()=>{});
+    // اذا جاء من عملية تحديث — اظهر رسالة
+    if(window.location.search.includes('updated')){
+        history.replaceState(null,'',window.location.pathname);
+        setTimeout(()=>toast('تم التحديث بنجاح! v'+V,'ok'),1000);
+    }
+}
+
+// ================= النسخة الثالثة: القوالب، الطلبات، العاملون، الحضور، التخزين السحابي =================
+const SYNC_URL='';   // عنوان خادم المزامنة — يُملأ بعد نشر الخادم. فارغ = الخيار السحابي معطَّل
+
+// ---------- تجزئة كلمات المرور (لا تُحفظ نصاً مقروءاً) ----------
+function sha256(str){
+    const K2=[],H=[];let p=2,n=0;const fr=x=>((x%1)*4294967296)|0;
+    for(;n<64;p++){let ok=true;for(let i=2;i*i<=p;i++)if(p%i===0){ok=false;break}
+        if(ok){if(n<8)H[n]=fr(Math.sqrt(p));K2[n++]=fr(Math.cbrt(p))}}
+    const b=[...new TextEncoder().encode(str)],l=b.length*8;b.push(128);while(b.length%64!==56)b.push(0);
+    for(let i=7;i>=0;i--)b.push(i>3?0:(l>>>(i*8))&255);
+    const r=(x,s)=>(x>>>s)|(x<<(32-s));
+    for(let o=0;o<b.length;o+=64){const w=[];
+        for(let i=0;i<64;i++)w[i]=i<16?(b[o+i*4]<<24|b[o+i*4+1]<<16|b[o+i*4+2]<<8|b[o+i*4+3]):
+            (w[i-16]+(r(w[i-15],7)^r(w[i-15],18)^(w[i-15]>>>3))+w[i-7]+(r(w[i-2],17)^r(w[i-2],19)^(w[i-2]>>>10)))|0;
+        let [a,c,d,e,f,g,h,k]=H;
+        for(let i=0;i<64;i++){
+            const t1=(k+(r(f,6)^r(f,11)^r(f,25))+((f&g)^(~f&h))+K2[i]+w[i])|0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&c)^(a&d)^(c&d)))|0;
+            k=h;h=g;g=f;f=(e+t1)|0;e=d;d=c;c=a;a=(t1+t2)|0}
+        [a,c,d,e,f,g,h,k].forEach((v,i)=>H[i]=(H[i]+v)|0)}
+    return H.map(v=>(v>>>0).toString(16).padStart(8,'0')).join('');
+}
+function hashPin(p){const s=gid();return 'h1$'+s+'$'+sha256(s+p)}
+function checkPin(u,p){if(!u||!u.pin)return false;if(!u.pin.startsWith('h1$'))return u.pin===p;const a=u.pin.split('$');return sha256(a[1]+p)===a[2]}
+if(users.some(u=>u.pin&&!u.pin.startsWith('h1$'))){users.forEach(u=>{if(u.pin&&!u.pin.startsWith('h1$'))u.pin=hashPin(u.pin)});S('users',users)}
+
+// ---------- القوالب: ما يتغيّر بحسب نوع النشاط ----------
+const TPLS={
+    'مكوى':{pos:'طلب جديد',prod:'الخدمات والاسعار',item:'خدمة',flow:['جديد','قيد التنفيذ','جاهز','تم التسليم'],noStock:true,due:true},
+    'مطعم':{pos:'طلب جديد',prod:'قائمة الطعام',item:'صنف',flow:['جديد','يُحضَّر','جاهز','تم التسليم'],noStock:true,table:true},
+    'صيدلية':{prod:'الادوية',item:'دواء'}
+};
+const TYPES=['سوق','ادوات','مفروشات','سكلة','انشائية','مول','الكترونيات','ملابس','مطعم','صيدلية','مكوى','جملة','مختلط'];
+const tpl=()=>TPLS[cfg&&cfg.type]||{};
+function noStock(){return !!tpl().noStock}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wa=p=>{p=String(p||'').replace(/\D/g,'');if(p.startsWith('0'))p='964'+p.slice(1);return p};
+const invPaid=i=>(i.payments||[]).reduce((s,p)=>s+p.amount,0);
+
+let employees=L('emp')||[],attendance=L('att')||[],advances=L('adv')||[];
+let ordFilter='open';
+
+const V3={
+    // ---- بناء العناصر الجديدة مرة واحدة ----
+    init(){
+        const side=document.getElementById('sidebar'),inv=side.querySelector('[onclick*="\'invoices\'"]');
+        inv.insertAdjacentHTML('afterend','<div class="si" id="siOrders" onclick="showPage(\'orders\')"><i class="fas fa-list-check"></i> متابعة الطلبات</div>');
+        side.querySelector('[onclick*="\'expenses\'"]').insertAdjacentHTML('afterend',
+            '<div class="si" id="siStaff" onclick="showPage(\'staff\')"><i class="fas fa-id-badge"></i> العاملون والرواتب</div>'+
+            '<div class="si" onclick="showPage(\'att\')"><i class="fas fa-user-clock"></i> الحضور</div>');
+        document.getElementById('pg-license').insertAdjacentHTML('afterend',
+            '<div id="pg-orders" class="page"></div><div id="pg-staff" class="page"></div><div id="pg-att" class="page"></div>');
+        document.querySelector('#pg-settings .tabs').insertAdjacentHTML('beforeend',
+            '<button class="tab" onclick="setTab=\'storage\';renderSettings();actTab(this)">التخزين</button>');
+        document.body.insertAdjacentHTML('beforeend','<div class="modal-o" id="v3Modal"><div class="modal" style="max-width:520px"><div class="mh"><h3 id="v3MT"></h3><button class="mx" onclick="closeM(\'v3Modal\')">&times;</button></div><div class="mb" id="v3MB"></div></div></div>');
+        document.getElementById('appShopName').insertAdjacentHTML('afterend',' <small id="syncBadge" style="font-size:.6rem;font-weight:600;opacity:.85"></small>');
+        document.getElementById('typeGrid').insertAdjacentHTML('beforeend','<div class="type-card" data-type="مكوى"><i class="fas fa-shirt"></i><span>مكوى / مغسلة</span></div>');
+        document.querySelector('#typeGrid [data-type="مكوى"]').onclick=function(){document.querySelectorAll('.type-card').forEach(x=>x.classList.remove('selected'));this.classList.add('selected');selectedType='مكوى'};
+        document.getElementById('qaPhone').closest('.fg').insertAdjacentHTML('afterend','<div class="fg"><label>نوع النشاط *</label><select id="qaType">'+TYPES.map(t=>`<option ${t==='مختلط'?'selected':''}>${t}</option>`).join('')+'</select></div>');
+        if(SYNC_URL)document.getElementById('newAccountForm').insertAdjacentHTML('beforeend','<button onclick="V3.linkDialog()" style="background:transparent;border:2px solid var(--b);color:var(--p);padding:10px;border-radius:8px;font-size:.85rem;cursor:pointer;width:100%;margin-top:8px"><i class="fas fa-cloud-arrow-down"></i> عندي حساب سحابي — اربط هذا الجهاز</button>');
+    },
+    // ---- تطبيق القالب على الواجهة ----
+    apply(){
+        const t=tpl(),lab=(pg,txt)=>document.querySelectorAll('.si[onclick*="\''+pg+'\'"],.bnav[onclick*="\''+pg+'\'"]').forEach(el=>{
+            const i=el.querySelector('i');if(el.classList.contains('bnav'))el.querySelector('span').textContent=txt;else{el.textContent=' '+txt;el.prepend(i)}});
+        lab('pos',t.pos||'نقطة البيع');lab('products',t.prod||'المنتجات');
+        document.querySelectorAll('.bnav[onclick*="\'pos\'"] span').forEach(s=>s.textContent=t.pos?'طلب':'البيع');
+        document.querySelectorAll('.bnav[onclick*="\'products\'"] span').forEach(s=>s.textContent=t.item?'الاصناف':'المنتجات');
+        document.getElementById('siOrders').style.display=t.flow?'':'none';
+        document.getElementById('siStaff').style.display=curUser&&curUser.role==='admin'?'':'none';
+        let x=document.getElementById('posExtra');if(x)x.remove();
+        if(t.due||t.table)document.getElementById('posPayment').closest('.fg').insertAdjacentHTML('afterend','<div class="fg" id="posExtra" style="margin:8px 0 0">'+
+            (t.due?'<label>موعد التسليم</label><input type="date" id="posDue">':'<label>رقم الطاولة</label><input type="text" id="posTable" placeholder="اتركه فارغاً للسفري">')+'</div>');
+        SYNC.badge();
+    },
+    pages:{orders:()=>V3.renderOrders(),staff:()=>V3.renderStaff(),att:()=>V3.renderAtt()},
+    modal(title,html){document.getElementById('v3MT').textContent=title;document.getElementById('v3MB').innerHTML=html;openM('v3Modal')},
+
+    // ---- متابعة الطلبات (للأنشطة التي لطلبها مراحل) ----
+    renderOrders(){
+        const flow=tpl().flow||[],last=flow[flow.length-1],el=document.getElementById('pg-orders');
+        const all=invoices.filter(i=>i.status),late=i=>i.due&&i.status!==last&&i.due<today();
+        const f=all.filter(i=>ordFilter==='open'?i.status!==last:ordFilter==='late'?late(i):i.status===ordFilter);
+        const chip=(k,txt,n)=>`<button class="tab ${ordFilter===k?'active':''}" onclick="ordFilter='${k}';V3.renderOrders()">${txt} (${n})</button>`;
+        el.innerHTML=`<div class="card"><div class="ch"><h2><i class="fas fa-list-check"></i> متابعة الطلبات</h2>
+            <button class="btn btn-p" onclick="showPage('pos')"><i class="fas fa-plus"></i> ${tpl().pos||'طلب جديد'}</button></div>
+            <div class="tabs" style="flex-wrap:wrap">${chip('open','غير المسلَّمة',all.filter(i=>i.status!==last).length)}${flow.map(s=>chip(s,s,all.filter(i=>i.status===s).length)).join('')}${tpl().due?chip('late','متأخرة',all.filter(late).length):''}</div>
+            ${f.length?f.slice().reverse().map(i=>{const c=customers.find(x=>x.id===i.customerId),rem=i.total-invPaid(i),nx=flow[flow.indexOf(i.status)+1];
+                return`<div style="border:1px solid var(--b);border-radius:10px;padding:12px;margin-top:10px${late(i)?';border-color:var(--err)':''}">
+                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(c?c.name:'بدون اسم')} <small style="color:var(--t2)">${esc(i.number)}</small></b>
+                <span style="background:${i.status===last?'var(--ok)':'var(--p)'};color:#fff;border-radius:20px;padding:2px 12px;font-size:.75rem">${esc(i.status)}</span></div>
+                <div style="font-size:.85rem;color:var(--t2);margin:6px 0">${i.items.map(x=>esc(x.name)+' ×'+x.qty).join('، ')}</div>
+                <div style="font-size:.85rem">${i.table?'طاولة '+esc(i.table)+' · ':''}${i.due?'التسليم: '+i.due+(late(i)?' <b style="color:var(--err)">متأخر</b>':'')+' · ':''}الاجمالي <b>${fnum(i.total)}</b> · ${rem>0?'<b style="color:var(--err)">متبقي '+fnum(rem)+'</b>':'<b style="color:var(--ok)">مدفوع</b>'}</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+                ${nx?`<button class="btn btn-s" style="font-size:.8rem" onclick="V3.advance('${i.id}')"><i class="fas fa-forward"></i> ${esc(nx)}</button>`:''}
+                ${rem>0?`<button class="btn btn-o" style="font-size:.8rem" onclick="openPayModal('${i.id}')"><i class="fas fa-money-bill"></i> دفعة</button>`:''}
+                ${c&&c.phone&&i.status===flow[flow.length-2]?`<a class="btn btn-o" style="font-size:.8rem" target="_blank" href="https://wa.me/${wa(c.phone)}?text=${encodeURIComponent('مرحباً '+c.name+'، طلبك رقم '+i.number+' جاهز للاستلام من '+cfg.shop+(rem>0?'. المتبقي '+fnum(rem)+' '+cfg.currency:''))}"><i class="fab fa-whatsapp"></i> اشعار الجاهزية</a>`:''}
+                <button class="btn btn-o" style="font-size:.8rem" onclick="viewInv('${i.id}')"><i class="fas fa-eye"></i> عرض</button></div></div>`}).join('')
+            :'<p style="text-align:center;color:var(--t2);padding:30px">لا توجد طلبات هنا</p>'}</div>`;
+    },
+    advance(id){
+        const i=invoices.find(x=>x.id===id),flow=tpl().flow||[],nx=flow[flow.indexOf(i.status)+1];if(!nx)return;
+        i.status=nx;S('inv',invoices);
+        if(nx===flow[flow.length-1]&&i.total-invPaid(i)>0)toast('سُلِّم الطلب وعليه متبقٍّ '+fnum(i.total-invPaid(i)),'wr');else toast(i.number+' ← '+nx);
+        V3.renderOrders();
+    },
+
+    // ---- العاملون: الرواتب والسلف والخصومات ----
+    monthOf:d=>String(d).slice(0,7),
+    empMonth(e,m){const a=advances.filter(x=>x.empId===e.id&&V3.monthOf(x.date)===m),sum=t=>a.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0);
+        const adv=sum('سلفة'),ded=sum('خصم'),paid=sum('راتب');return{adv,ded,paid,rem:(e.salary||0)-adv-ded-paid}},
+    renderStaff(){
+        const m=V3.monthOf(today()),act=employees.filter(e=>!e.gone),rows=act.map(e=>({e,...V3.empMonth(e,m)}));
+        const st=(ic,cl,v,l)=>`<div class="stat"><div class="stat-i ${cl}"><i class="fas ${ic}"></i></div><div><h3>${fnum(v)}</h3><p>${l}</p></div></div>`;
+        document.getElementById('pg-staff').innerHTML=`<div class="stats">${st('fa-users','bl',act.length,'عدد العاملين')}${st('fa-wallet','or',act.reduce((s,e)=>s+(e.salary||0),0),'مجموع الرواتب الشهرية')}
+            ${st('fa-hand-holding-dollar','rd',rows.reduce((s,r)=>s+r.adv+r.ded,0),'سلف وخصومات هذا الشهر')}${st('fa-check','gr',rows.reduce((s,r)=>s+r.paid,0),'مصروف من الرواتب')}</div>
+            <div class="card"><div class="ch"><h2><i class="fas fa-id-badge"></i> العاملون — <span dir="ltr">${m}</span></h2><button class="btn btn-p" onclick="V3.empForm()"><i class="fas fa-plus"></i> عامل جديد</button></div>
+            ${rows.length?rows.map(({e,adv,ded,paid,rem})=>`<div style="border:1px solid var(--b);border-radius:10px;padding:12px;margin-top:10px">
+                <div style="display:flex;justify-content:space-between"><b>${esc(e.name)}</b><span>الراتب <b>${fnum(e.salary)}</b></span></div>
+                <div style="font-size:.85rem;color:var(--t2);margin:6px 0">سلف ${fnum(adv)} · خصم ${fnum(ded)} · مصروف ${fnum(paid)} · <b style="color:${rem>0?'var(--err)':'var(--ok)'}">المتبقي له ${fnum(rem)}</b></div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="btn btn-o" style="font-size:.8rem" onclick="V3.advForm('${e.id}','سلفة')">+ سلفة</button>
+                <button class="btn btn-o" style="font-size:.8rem" onclick="V3.advForm('${e.id}','خصم')">+ خصم</button>
+                <button class="btn btn-s" style="font-size:.8rem" onclick="V3.advForm('${e.id}','راتب',${Math.max(0,rem)})">صرف الراتب</button>
+                <button class="btn btn-o" style="font-size:.8rem" onclick="V3.empForm('${e.id}')"><i class="fas fa-pen"></i></button></div></div>`).join('')
+            :'<p style="text-align:center;color:var(--t2);padding:30px">اضف العاملين لتتابع رواتبهم وسلفهم</p>'}</div>`;
+    },
+    empForm(id){const e=employees.find(x=>x.id===id)||{};
+        V3.modal(id?'تعديل عامل':'عامل جديد',`<div class="fg"><label>الاسم</label><input id="eName" value="${esc(e.name||'')}"></div>
+            <div class="fr"><div class="fg"><label>الراتب الشهري</label><input type="number" id="eSal" value="${e.salary||''}"></div><div class="fg"><label>الهاتف</label><input id="ePhone" value="${esc(e.phone||'')}"></div></div>
+            <button class="btn btn-p" onclick="V3.empSave('${id||''}')"><i class="fas fa-save"></i> حفظ</button>
+            ${id?`<button class="btn btn-o" style="color:var(--err)" onclick="V3.empGone('${id}')">انهاء خدمته</button>`:''}`)},
+    empSave(id){const name=document.getElementById('eName').value.trim();if(!name){toast('ادخل الاسم','er');return}
+        let e=employees.find(x=>x.id===id);if(!e){e={id:gid(),start:today()};employees.push(e)}
+        e.name=name;e.salary=+document.getElementById('eSal').value||0;e.phone=document.getElementById('ePhone').value.trim();
+        S('emp',employees);closeM('v3Modal');V3.renderStaff()},
+    empGone(id){if(!confirm('انهاء خدمة هذا العامل؟ يبقى سجله محفوظاً'))return;employees.find(x=>x.id===id).gone=today();S('emp',employees);closeM('v3Modal');V3.renderStaff()},
+    advForm(empId,type,amount){const e=employees.find(x=>x.id===empId);
+        V3.modal(type+' — '+e.name,`<div class="fg"><label>المبلغ</label><input type="number" id="aAmt" value="${amount||''}"></div><div class="fg"><label>ملاحظة</label><input id="aNote"></div>
+            <button class="btn btn-p" onclick="V3.advSave('${empId}','${type}')"><i class="fas fa-save"></i> تسجيل</button>`)},
+    advSave(empId,type){const amount=+document.getElementById('aAmt').value;if(!(amount>0)){toast('ادخل مبلغاً صحيحاً','er');return}
+        advances.push({id:gid(),empId,type,amount,date:today(),note:document.getElementById('aNote').value.trim(),by:curUser.name});
+        S('adv',advances);closeM('v3Modal');toast('تم تسجيل '+type);V3.renderStaff()},
+
+    // ---- الحضور والانصراف ----
+    renderAtt(){
+        const d=today(),m=V3.monthOf(d),act=employees.filter(e=>!e.gone),hm=t=>t?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'—';
+        document.getElementById('pg-att').innerHTML=`<div class="card"><div class="ch"><h2><i class="fas fa-user-clock"></i> حضور اليوم ${d}</h2></div>
+            ${act.length?act.map(e=>{const a=attendance.find(x=>x.empId===e.id&&x.date===d),days=attendance.filter(x=>x.empId===e.id&&V3.monthOf(x.date)===m).length;
+                return`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--b);border-radius:10px;padding:12px;margin-top:10px">
+                <div><b>${esc(e.name)}</b><div style="font-size:.8rem;color:var(--t2)">دخول ${hm(a&&a.in)} · انصراف ${hm(a&&a.out)} · حضر ${days} يوماً هذا الشهر</div></div>
+                ${!a?`<button class="btn btn-s" onclick="V3.clock('${e.id}')"><i class="fas fa-right-to-bracket"></i> تسجيل دخول</button>`:!a.out?`<button class="btn btn-o" onclick="V3.clock('${e.id}')"><i class="fas fa-right-from-bracket"></i> تسجيل انصراف</button>`:'<span style="color:var(--ok)"><i class="fas fa-check-circle"></i> اكتمل</span>'}</div>`}).join('')
+            :'<p style="text-align:center;color:var(--t2);padding:30px">اضف العاملين اولاً من صفحة «العاملون والرواتب»</p>'}</div>`;
+    },
+    clock(empId){const d=today();let a=attendance.find(x=>x.empId===empId&&x.date===d);
+        if(!a){a={id:gid(),empId,date:d,in:Date.now()};attendance.push(a)}else a.out=Date.now();
+        S('att',attendance);V3.renderAtt()},
+
+    // ---- التخزين: اختيار العميل مع الشرح ----
+    storageHTML(first){const m=SYNC.st.mode,card=(k,ic,t,pts,on)=>`<div style="border:2px solid ${m===k?'var(--p)':'var(--b)'};border-radius:12px;padding:14px;margin-bottom:12px">
+            <h3 style="font-size:1rem;margin-bottom:8px"><i class="fas ${ic}" style="color:var(--p)"></i> ${t}${m===k?' <small style="color:var(--ok)">(اختيارك الحالي)</small>':''}</h3>
+            <ul style="margin:0 18px 10px;font-size:.85rem;line-height:1.9;color:var(--t)">${pts.map(p=>'<li>'+p+'</li>').join('')}</ul>${on}</div>`;
+        return`<div style="margin-top:16px"><p style="font-size:.9rem;margin-bottom:12px">اين تريد ان تُحفظ بيانات متجرك؟ ${first?'تستطيع تغيير اختيارك لاحقاً من الاعدادات ← التخزين.':''}</p>
+        ${card('local','fa-mobile-screen','على هذا الجهاز فقط',['البيانات تبقى في هذا الجهاز ولا تخرج منه.','يعمل بلا انترنت دائماً، ومجاني.','جهاز واحد فقط: لا يراه جهاز آخر.','<b>اذا تلف الجهاز او مُسحت بيانات المتصفح ضاع كل شيء</b>، الا اذا اخذت نسخة احتياطية بنفسك من «النسخ الاحتياطي».'],
+            m==='local'?'':'<button class="btn btn-o" onclick="V3.setLocal()">اختيار التخزين المحلي</button>')}
+        ${card('cloud','fa-cloud','سحابي: على جهازك وعلى خادم معاً',['نسخة من بياناتك تُحفظ على خادم، فلا تضيع اذا تلف الجهاز.','يعمل من اكثر من جهاز: الكاشير في المحل وصاحب المحل من بيته.','يبقى يعمل بلا انترنت، ثم يرفع التغييرات تلقائياً عند عودة الاتصال.','يحتاج حساباً برقم هاتف وكلمة مرور.','اذا عدّل جهازان السجل نفسه في اللحظة نفسها يُعتمد آخر تعديل.'],
+            !SYNC_URL?'<p style="font-size:.85rem;color:var(--warn)"><i class="fas fa-circle-info"></i> الخدمة السحابية لم تُفعَّل بعد في هذه النسخة.</p>':
+            m==='cloud'?`<p style="font-size:.85rem">الحساب: <b>${esc(SYNC.st.phone)}</b> · ${SYNC.statusText()}</p><button class="btn btn-o" onclick="SYNC.run(true)"><i class="fas fa-rotate"></i> مزامنة الآن</button>`:
+            `<div class="fr"><div class="fg"><label>رقم الهاتف</label><input id="cPhone" value="${esc(cfg.phone||'')}"></div><div class="fg"><label>كلمة مرور السحابة (6 خانات فاكثر)</label><input type="password" id="cPass"></div></div>
+             <button class="btn btn-p" onclick="V3.cloudOn()"><i class="fas fa-cloud-arrow-up"></i> انشاء حساب سحابي ورفع بياناتي</button><div id="cErr" style="color:var(--err);font-size:.85rem;margin-top:6px"></div>`)}</div>`},
+    setLocal(){SYNC.st.mode='local';SYNC.save();closeM('v3Modal');SYNC.badge();if(setTab==='storage')renderSettings();toast('التخزين: على هذا الجهاز فقط')},
+    async cloudOn(){const err=document.getElementById('cErr'),phone=document.getElementById('cPhone').value,pass=document.getElementById('cPass').value;
+        err.textContent='جارٍ الاتصال...';
+        try{const r=await SYNC.api('/register',{phone,pass});SYNC.st={mode:'cloud',token:r.token,seq:0,phone:phone.replace(/\D/g,'')};SYNC.queueAll();SYNC.save();
+            await SYNC.run();closeM('v3Modal');if(setTab==='storage')renderSettings();toast('فُعِّل التخزين السحابي ورُفعت بياناتك')}
+        catch(e){err.textContent=e.message}},
+    linkDialog(){V3.modal('ربط هذا الجهاز بحساب سحابي',`<p style="font-size:.85rem;margin-bottom:10px">ادخل رقم هاتف المتجر وكلمة مرور السحابة. ستُنزَّل بيانات المتجر الى هذا الجهاز.</p>
+        <div class="fg"><label>رقم الهاتف</label><input id="cPhone"></div><div class="fg"><label>كلمة مرور السحابة</label><input type="password" id="cPass"></div>
+        <button class="btn btn-p" onclick="V3.link()"><i class="fas fa-link"></i> ربط وتنزيل</button><div id="cErr" style="color:var(--err);font-size:.85rem;margin-top:6px"></div>`)},
+    async link(){const err=document.getElementById('cErr'),phone=document.getElementById('cPhone').value,pass=document.getElementById('cPass').value;
+        err.textContent='جارٍ الاتصال...';
+        try{const r=await SYNC.api('/login',{phone,pass});
+            SYNC.COLLS.forEach(k=>localStorage.removeItem(K[k]));
+            SYNC.st={mode:'cloud',token:r.token,seq:0,phone:phone.replace(/\D/g,'')};SYNC.q={};SYNC.save();
+            await SYNC.run();location.reload()}
+        catch(e){err.textContent=e.message}}
+};
+
+// ---------- محرّك المزامنة: يرفع ما تغيّر سجلاً سجلاً ويدمج ما يصل من الاجهزة الاخرى ----------
+const SYNC={
+    COLLS:['cfg','prod','cust','inv','exp','users','sales','emp','att','adv','cnt'],
+    st:JSON.parse(localStorage.getItem('msi_sync')||'null')||{mode:null,token:null,seq:0,phone:''},
+    q:JSON.parse(localStorage.getItem('msi_q')||'{}'),   // عمليات تنتظر الرفع: المفتاح «مجموعة|معرّف»
+    busy:false,err:'',
+    save(){localStorage.setItem('msi_sync',JSON.stringify(this.st));localStorage.setItem('msi_q',JSON.stringify(this.q))},
+    on(){return this.st.mode==='cloud'&&this.st.token&&SYNC_URL},
+    setMem:{cfg:v=>cfg=v,prod:v=>products=v,cust:v=>customers=v,inv:v=>invoices=v,exp:v=>expenses=v,users:v=>users=v,sales:v=>salesLog=v,emp:v=>employees=v,att:v=>attendance=v,adv:v=>advances=v},
+    // يُستدعى عند كل حفظ: يقارن القديم بالجديد ويسجّل الفرق فقط
+    touch(k,oldStr,v){
+        if(!this.on()||!this.COLLS.includes(k))return;
+        if(Array.isArray(v)){
+            const old={};try{(JSON.parse(oldStr)||[]).forEach(x=>old[x.id]=JSON.stringify(x))}catch{}
+            v.forEach(x=>{if(old[x.id]!==JSON.stringify(x))this.q[k+'|'+x.id]={c:k,id:x.id,d:x};delete old[x.id]});
+            Object.keys(old).forEach(id=>this.q[k+'|'+id]={c:k,id,del:1});
+        }else if(JSON.stringify(v)!==oldStr)this.q[k+'|_']={c:k,id:'_',d:v};
+        this.save();this.badge();clearTimeout(this.t);this.t=setTimeout(()=>this.run(),1500);
+    },
+    touchCnt(){if(!this.on())return;this.q['cnt|_']={c:'cnt',id:'_',d:cnt};this.save()},
+    queueAll(){this.COLLS.forEach(k=>{if(k==='cnt')return this.q['cnt|_']={c:'cnt',id:'_',d:cnt};const v=L(k);if(v==null)return;
+        if(Array.isArray(v))v.forEach(x=>{if(!x.id)x.id=gid();this.q[k+'|'+x.id]={c:k,id:x.id,d:x}}),localStorage.setItem(K[k],JSON.stringify(v)),this.setMem[k](v);
+        else this.q[k+'|_']={c:k,id:'_',d:v}})},
+    async api(path,body){
+        let r;try{r=await fetch(SYNC_URL+path,{method:'POST',headers:{'content-type':'application/json',...(this.st.token?{authorization:'Bearer '+this.st.token}:{})},body:JSON.stringify(body)})}
+        catch{throw new Error('لا يوجد اتصال بالخادم')}
+        const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'خطأ في الخادم');return j},
+    async run(manual){
+        if(!this.on()||this.busy)return;this.busy=true;this.badge();
+        try{let more=true;while(more){
+            const sent=Object.entries(this.q).slice(0,500);
+            const r=await this.api('/push',{since:this.st.seq,ops:sent.map(e=>e[1])});
+            sent.forEach(([key,op])=>{if(this.q[key]===op)delete this.q[key]});   // ما تغيّر اثناء الرفع يبقى للدورة القادمة
+            this.apply(r.rows);this.st.seq=r.seq;this.save();more=r.more||Object.keys(this.q).length>0&&sent.length===500}
+            this.err='';if(manual)toast('تمت المزامنة')}
+        catch(e){this.err=e.message;if(manual)toast(e.message,'er')}
+        this.busy=false;this.badge()},
+    // دمج ما وصل من الخادم في بيانات الجهاز
+    apply(rows){
+        const by={};rows.forEach(r=>{if(!this.q[r.c+'|'+r.id])(by[r.c]=by[r.c]||[]).push(r)});   // لا نكتب فوق تعديل محلي لم يُرفع بعد
+        let changed=false;
+        Object.entries(by).forEach(([k,rs])=>{
+            if(k==='cnt'){const n=Math.max(cnt,...rs.map(r=>+r.d||0));if(n!==cnt){cnt=n;localStorage.setItem(K.cnt,cnt)}return}
+            let cur=L(k);const before=JSON.stringify(cur);
+            if(k==='cfg'||k==='exp')cur=rs[rs.length-1].d;
+            else{cur=cur||[];rs.forEach(r=>{const i=cur.findIndex(x=>x.id===r.id);if(r.del){if(i>=0)cur.splice(i,1)}else if(i>=0)cur[i]=r.d;else cur.push(r.d)})}
+            const after=JSON.stringify(cur);if(after===before)return;
+            localStorage.setItem(K[k],after);this.setMem[k](cur);changed=true});
+        if(changed&&curUser){const pg=(document.querySelector('.page.active')||{}).id;if(pg&&pg!=='pg-pos')showPage(pg.slice(3))}
+    },
+    statusText(){const n=Object.keys(this.q).length;return this.busy?'جارٍ المزامنة...':this.err?'بانتظار الاتصال'+(n?' — '+n+' تغيير لم يُرفع':''):n?n+' تغيير بانتظار الرفع':'كل شيء مرفوع'},
+    badge(){const b=document.getElementById('syncBadge');if(!b)return;const n=Object.keys(this.q).length;
+        b.innerHTML=this.st.mode!=='cloud'?'':this.err?'<i class="fas fa-cloud-bolt"></i> غير متصل'+(n?' ('+n+')':''):n||this.busy?'<i class="fas fa-rotate"></i>':'<i class="fas fa-cloud"></i>'}
+};
+window.SYNC=SYNC;window.V3=V3;
+
+// ---------- ربط النسخة الثالثة بالبرنامج الاصلي ----------
+V3.init();
+{const _start=startApp,_show=showPage,_set=renderSettings,_save=saveCfg,_sale=completeSale;
+startApp=function(){_start();V3.apply();
+    if(!SYNC.st.mode)V3.modal('اختر مكان حفظ بياناتك',V3.storageHTML(true));SYNC.run()};
+showPage=function(pg){_show(pg);if(V3.pages[pg])V3.pages[pg]()};
+renderSettings=function(){
+    if(setTab==='storage'){document.getElementById('settingsContent').innerHTML=V3.storageHTML();return}
+    _set();
+    if(setTab==='shop')document.getElementById('cfgShop').closest('.fr').insertAdjacentHTML('afterend','<div class="fg"><label>نوع النشاط (يغيّر شكل البرنامج ومسمياته)</label><select id="cfgType">'+TYPES.map(t=>`<option ${t===cfg.type?'selected':''}>${t}</option>`).join('')+'</select></div>')};
+saveCfg=function(e){const t=document.getElementById('cfgType');if(t)cfg.type=t.value;_save(e);V3.apply()};
+completeSale=function(){const n=invoices.length,t=tpl(),due=document.getElementById('posDue'),tb=document.getElementById('posTable'),dv=due&&due.value,tv=tb&&tb.value.trim();
+    _sale();
+    if(invoices.length>n&&t.flow){const i=invoices[invoices.length-1];i.status=t.flow[0];if(dv)i.due=dv;if(tv)i.table=tv;S('inv',invoices);if(tb)tb.value=''}};
+}
+setInterval(()=>SYNC.run(),20000);window.addEventListener('online',()=>SYNC.run());
+
+// ========== البدء ==========
+window.addEventListener('DOMContentLoaded',()=>{
+    licenseCheck();reverifyLicense();
+    // اظهار بانر التثبيت اذا لم يكن مثبتاً
+    setTimeout(()=>{
+        if(!isInstalledPWA()&&!localStorage.getItem('installDismissed')){
+            showInstallBanner();
+        }
+    },2000);
+});
+</script>
+</body>
+</html>

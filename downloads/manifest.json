@@ -2,7 +2,7 @@
     "name": "فاتورة المصفوفة الذكية",
     "short_name": "فاتورة المصفوفة",
     "description": "نظام نقاط البيع والفاتورة الذكية — أكاديمية المصفوفة",
-    "start_url": "./فاتورة_المصفوفة_v2.html",
+    "start_url": "./فاتورة_المصفوفة_v3.html",
     "scope": "./",
     "display": "standalone",
     "orientation": "any",

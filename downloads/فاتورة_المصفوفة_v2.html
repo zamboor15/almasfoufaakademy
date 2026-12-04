@@ -2297,12 +2297,12 @@ function doUpdate(){
             }
             // 3. اعادة تحميل الصفحة من الخادم
             setTimeout(()=>{
-                window.location.href=window.location.href.split('?')[0]+'?updated='+Date.now();
+                window.location.href=(_updateUrl||window.location.href.split('?')[0])+'?updated='+Date.now();
             },500);
         });
     }else{
         // متصفح لا يدعم caches — اعادة تحميل مباشرة
-        window.location.href=window.location.href.split('?')[0]+'?updated='+Date.now();
+        window.location.href=(_updateUrl||window.location.href.split('?')[0])+'?updated='+Date.now();
     }
 }
 
