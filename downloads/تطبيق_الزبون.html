@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>تطبيق الزبون — المصفوفة</title><meta name="theme-color" content="#4f46e5">
-<link rel="manifest" href="تطبيق_الزبون.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="تطبيق_الزبون.json"><link rel="icon" href="متاجري_icon-192.png"><link rel="apple-touch-icon" href="متاجري_icon-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f1f5f9;color:#0f172a}
 header{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;padding:16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2}
@@ -17,6 +17,7 @@ input,textarea{width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:10
 .badge{background:#dc2626;color:#fff;border-radius:20px;padding:0 8px;font-size:.75rem}
 </style></head><body>
 <header><button id="back" style="display:none" onclick="go()">→</button><h1 id="title">متاجري</h1></header>
+<div id="trial" style="display:none;background:#fff7ed;color:#9a3412;font-size:.85rem;padding:6px 12px;text-align:center;cursor:pointer" onclick="gate(true)"></div>
 <main id="main"></main>
 <script>
 const SYNC_URL='';
@@ -111,6 +112,30 @@ async function pushOn(quiet){
   catch(e){if(!quiet)alert(e.message)}}
 async function send(){const t=$('min').value.trim();if(!t)return;$('min').disabled=true;
   try{cache[key(cur)]=await api('/c/send',{...cur,text:t});put('zb_cache',cache);render()}catch(e){$('merr').textContent=e.message;$('min').disabled=false}}
-const s=location.hash&&addFrom(location.hash);history.replaceState(null,'',location.pathname);go(s||undefined);
+// ---- الفترة التجريبية والترخيص: 30 يوما ثم مفتاح للجهاز يصدره مولّد المفاتيح ----
+const LIC_PUB='BAvMJFYb9jzl9KhU9Fw2OKAru7gM_737TUOw_rcOLfNMyLSoKOei6OVMw4Ypasd7yfZEBdCEVeWQYb43c60_iTw',TRIAL_DAYS=30,CONTACT=['07808923210','07725786161'];
+function devCode(){let c=localStorage.getItem('zb_dev');if(!c){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';c=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>A[x%32]).join('');localStorage.setItem('zb_dev',c)}return c}
+const devShow=()=>devCode().replace(/^(.{4})/,'$1-');
+async function keyOk(k){try{const[tag,pl,sig]=String(k).trim().split('.');if(tag!=='MTRX3'||!crypto.subtle)return false;
+  if(new TextDecoder().decode(unb(pl)).split('|')[0]!=='D:'+devCode())return false;
+  const pub=await crypto.subtle.importKey('raw',unb(LIC_PUB),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+  return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pub,unb(sig),unb(pl))}catch{return false}}
+function daysLeft(){let t0=+localStorage.getItem('zb_t0');if(!t0){t0=Date.now();localStorage.setItem('zb_t0',t0)}return TRIAL_DAYS-Math.floor((Date.now()-t0)/864e5)}
+function gate(fromBanner){clearInterval(timer);const left=daysLeft();$('back').style.display=fromBanner?'':'none';$('title').textContent='تفعيل متاجري';$('trial').style.display='none';
+  $('main').innerHTML=`<div class="c"><b>${left>0?'باقٍ من الفترة التجريبية '+left+' يوما':'انتهت الفترة التجريبية'}</b>
+    <p class="muted" style="line-height:1.9">${left>0?'تستطيع التفعيل الآن او بعد انتهائها.':'لتستمر في استعمال «متاجري» فعّله بمفتاح لهذا الجهاز.'} ارسل لنا رمز جهازك فنرسل لك المفتاح.</p>
+    <div style="text-align:center;font-size:1.4rem;font-weight:700;letter-spacing:3px;margin:10px 0" dir="ltr">${devShow()}</div>
+    ${CONTACT.map((p,i)=>`<a class="btn" style="display:block;background:#25d366;text-decoration:none;margin-top:8px;text-align:center" target="_blank" href="https://wa.me/964${p.slice(1)}?text=${encodeURIComponent('السلام عليكم — اريد تفعيل تطبيق «متاجري» — رمز جهازي: '+devShow())}">طلب التفعيل بالواتساب ${i+1}</a>`).join('')}
+    <textarea id="lkey" rows="3" style="margin-top:12px;direction:ltr" placeholder="الصق مفتاح التفعيل هنا"></textarea>
+    <p id="lerr2" class="red" style="font-size:.85rem;min-height:1em"></p><button class="btn" style="width:100%" onclick="activate()">تفعيل</button>
+    ${left>0&&fromBanner?'<button class="btn" style="width:100%;margin-top:8px;background:#64748b" onclick="start()">متابعة التجربة</button>':''}</div>`}
+async function activate(){const k=$('lkey').value.trim();if(!k){$('lerr2').textContent='الصق المفتاح';return}
+  if(await keyOk(k)){localStorage.setItem('zb_lic',k);alert('تم التفعيل. شكراً لك');start()}else $('lerr2').textContent='المفتاح لا يطابق رمز هذا الجهاز — تأكد انك ارسلت الرمز الصحيح'}
+let pendingShop=null;
+function start(){const left=daysLeft();$('trial').style.display='none';
+  if(!localStorage.getItem('zb_lic')){if(left<=0){gate();return}$('trial').textContent='تجربة مجانية: باقٍ '+left+' يوما · اضغط للتفعيل';$('trial').style.display=''}
+  go(pendingShop||undefined);pendingShop=null}
+pendingShop=location.hash&&addFrom(location.hash)||null;history.replaceState(null,'',location.pathname);
+(async()=>{const k=localStorage.getItem('zb_lic');if(k&&!(await keyOk(k)))localStorage.removeItem('zb_lic');start()})();
 if(pushOk())setTimeout(()=>pushOn(true),1500);   // يسجّل الاشتراك عند المتاجر المضافة حديثاً
 </script></body></html>
