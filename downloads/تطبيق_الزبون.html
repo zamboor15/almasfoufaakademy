@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تطبيق الزبون — المصفوفة</title><meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="تطبيق_الزبون.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f1f5f9;color:#0f172a}
+header{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;padding:16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2}
+header h1{font-size:1.1rem;margin:0;flex:1}header button{background:rgba(255,255,255,.2);color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:.9rem;cursor:pointer;font-family:inherit}
+main{padding:14px;max-width:640px;margin:0 auto}.c{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.shop{display:flex;justify-content:space-between;align-items:center;cursor:pointer}.muted{color:#64748b;font-size:.85rem}.red{color:#dc2626}.ok{color:#059669}
+.pill{display:inline-block;border-radius:20px;padding:2px 10px;font-size:.75rem;color:#fff;background:#4f46e5}.pill.done{background:#059669}.pill.rdy{background:#f59e0b}
+input,textarea{width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:10px;font-size:1rem;font-family:inherit}
+.btn{background:#4f46e5;color:#fff;border:none;border-radius:10px;padding:12px 16px;font-size:1rem;font-weight:700;cursor:pointer;font-family:inherit}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1;padding:10px;border:2px solid #e2e8f0;background:#fff;border-radius:10px;font-weight:700;font-family:inherit;cursor:pointer}.tabs .on{background:#4f46e5;color:#fff;border-color:#4f46e5}
+#msgs{height:55vh;overflow-y:auto;background:#fff;border-radius:14px;padding:10px}.m{max-width:80%;border-radius:12px;padding:8px 12px;margin:6px 0;white-space:pre-wrap}
+.m.me{background:#4f46e5;color:#fff;margin-left:auto}.m.them{background:#f1f5f9;margin-right:auto}.m small{display:block;font-size:.7rem;opacity:.75}
+.badge{background:#dc2626;color:#fff;border-radius:20px;padding:0 8px;font-size:.75rem}
+</style></head><body>
+<header><button id="back" style="display:none" onclick="go()">→</button><h1 id="title">متاجري</h1></header>
+<main id="main"></main>
+<script>
+const SYNC_URL='';
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fnum=n=>Number(n||0).toLocaleString('en-US'),get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let shops=get('zb_shops',[]),cache=get('zb_cache',{}),cur=null,tab='orders',timer=null;
+const key=s=>s.wa?'w'+s.wa:s.shop+'.'+s.code;
+// متجر يعمل على جهازه وحده: الطلب والمراسلة بالواتساب، والسجل محفوظ في هذا الهاتف
+const waUrl=(s,txt)=>'https://wa.me/'+s.wa+(txt?'?text='+encodeURIComponent(txt):'');
+async function api(path,body){let r;try{r=await fetch(SYNC_URL+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})}catch{throw new Error('لا يوجد اتصال — تُعرض آخر بيانات محفوظة')}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'خطأ في الخادم');return j}
+function addFrom(text){let s;const w=String(text).match(/#?w(\d{10,15})\.([^\s#]*)/),m=!w&&String(text).match(/(\d+)\.([a-z0-9]{10,})/);
+  if(w){let n='متجر';try{n=decodeURIComponent(w[2])||n}catch{}s={wa:w[1],name:n}}else if(m)s={shop:+m[1],code:m[2]};else return false;
+  if(!shops.some(x=>key(x)===key(s))){shops.push(s);put('zb_shops',shops)}return s}
+async function load(s){if(s.wa){const c=cache[key(s)]||{shop:{name:s.name},orders:[],msgs:[],reqs:[],wa:1};cache[key(s)]=c;return c}try{const d=await api('/c/view',s);cache[key(s)]=d;s.err='';put('zb_cache',cache)}catch(e){s.err=e.message}return cache[key(s)]}
+const unread=s=>{const d=cache[key(s)];if(!d)return 0;const t=get('zb_seen',{})[key(s)]||0;return d.msgs.filter(m=>m.from!=='c'&&m.at>t).length};
+const due=d=>d.orders.reduce((a,o)=>a+Math.max(0,o.total-o.paid),0);
+async function go(s){clearInterval(timer);cur=s||null;$('back').style.display=cur?'':'none';
+  if(!cur){$('title').textContent='متاجري';render();await Promise.all(shops.map(load));if(!cur)render();timer=setInterval(async()=>{await Promise.all(shops.map(load));if(!cur)render()},30000);return}
+  render();await load(cur);if(cur===s)render();timer=setInterval(async()=>{await load(s);if(cur===s&&tab!=='new')render(true)},10000)}
+function render(keepDraft){
+  if(!cur){$('main').innerHTML=(shops.length?shops.map((s,i)=>{const d=cache[key(s)],u=unread(s);return`<div class="c shop" onclick="go(shops[${i}])"><div><b>${esc(d?d.shop.name:'متجر')}</b>
+      <div class="muted">${s.wa?'<span class="ok">بالواتساب</span> · '+(d?d.reqs.length:0)+' طلب':d?(due(d)?'<span class="red">عليك '+fnum(due(d))+' '+esc(d.shop.currency)+'</span>':'<span class="ok">لا ديون</span>')+' · '+d.orders.length+' طلب':esc(s.err||'جارٍ التحميل...')}</div></div>${u?'<span class="badge">'+u+'</span>':''}</div>`}).join(''):
+      '<div class="c"><b>مرحباً</b><p class="muted" style="line-height:1.9">افتح الرابط الذي ارسله لك المتجر، او الصقه هنا. يمكنك اضافة كل المتاجر التي تتعامل معها.</p></div>')+
+      (shops.some(s=>!s.wa)?(pushOk()?'<p class="muted ok" style="text-align:center">التنبيهات مفعّلة على هذا الهاتف</p>':'<div class="c" style="text-align:center"><button class="btn" style="width:100%" onclick="pushOn()">تفعيل التنبيهات</button><p class="muted">يصلك تنبيه حين يجهز طلبك او يرد عليك المتجر، والتطبيق مغلق</p></div>'):'')+
+      `<div class="c"><input id="lnk" placeholder="الصق رابط المتجر هنا"><p id="lerr" class="red" style="font-size:.85rem;min-height:1em"></p><button class="btn" style="width:100%" onclick="const s=addFrom($('lnk').value);s?go(s):$('lerr').textContent='الرابط غير صحيح'">اضافة متجر</button></div>`;return}
+  if(cur.wa){renderWa();return}
+  const d=cache[key(cur)];$('title').textContent=d?d.shop.name:'متجر';
+  if(!d){$('main').innerHTML='<div class="c muted">'+esc(cur.err||'جارٍ التحميل...')+'</div>';return}
+  const draft=keepDraft&&$('min')?$('min').value:'',foc=keepDraft&&document.activeElement===$('min');
+  const u=unread(cur),warn=cur.err?'<div class="c red" style="font-size:.85rem">'+esc(cur.err)+'</div>':'';
+  let h=warn+`<div class="tabs"><button class="${tab==='orders'?'on':''}" onclick="tab='orders';render()">طلباتي وحسابي</button><button class="${tab==='new'?'on':''}" onclick="tab='new';render()">طلب جديد</button><button class="${tab==='chat'?'on':''}" onclick="tab='chat';render()">مراسلة${u?' <span class="badge">'+u+'</span>':''}</button></div>`;
+  if(tab==='orders'){const total=due(d);
+    h+=`<div class="c"><b>${esc(d.name)}</b><div style="font-size:1.2rem;margin-top:6px">${total?'<span class="red">المطلوب منك: '+fnum(total)+' '+esc(d.shop.currency)+'</span>':'<span class="ok">لا يوجد عليك مبلغ</span>'}</div>
+      <div class="muted" style="margin-top:6px">${esc(d.shop.address)} ${d.shop.phone?'· <a href="tel:'+esc(d.shop.phone)+'">'+esc(d.shop.phone)+'</a>':''}</div></div>`+
+      (d.orders.map(o=>{const r=o.total-o.paid,last=/تسليم/.test(o.status||''),rdy=/جاهز/.test(o.status||'');return`<div class="c"><div style="display:flex;justify-content:space-between"><b>${esc(o.number)}</b>${o.status?`<span class="pill ${last?'done':rdy?'rdy':''}">${esc(o.status)}</span>`:''}</div>
+        <div class="muted" style="margin:6px 0">${esc(o.items.join('، '))}</div><div style="font-size:.9rem">${esc(o.date)}${o.due?' · التسليم '+esc(o.due):''} · ${fnum(o.total)} ${r>0?'· <span class="red">متبقي '+fnum(r)+'</span>':'· <span class="ok">مدفوع</span>'}</div></div>`}).join('')||'<div class="c muted">لا طلبات بعد</div>')}
+  else if(tab==='new'){
+    h+=`<div class="c"><b>ماذا تريد ان تطلب؟</b><textarea id="otext" rows="4" style="margin-top:8px" placeholder="مثال: غسل وكوي 3 قمصان وبدلة"></textarea>
+      <div style="margin-top:12px"><b>موقعك</b><p class="muted">يحدده هاتفك ليصلك العامل مباشرة. تأكد ان تكون في المكان المطلوب التوصيل اليه.</p>
+      <button class="btn" style="width:100%;background:#059669" onclick="locate()">تحديد موقعي الآن</button><p id="oloc" class="muted" style="margin-top:6px">${oLoc?locTxt(oLoc):''}</p>
+      <input id="oaddr" placeholder="وصف العنوان (اختياري): المحلة، اقرب نقطة دالة" style="margin-top:6px"></div>
+      <p id="oerr" class="red" style="font-size:.85rem;min-height:1em"></p><button class="btn" style="width:100%" onclick="order()">ارسال الطلب</button></div>`+
+      (d.reqs||[]).map(r=>`<div class="c"><div style="display:flex;justify-content:space-between"><span class="muted">${new Date(r.at).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span>
+        <span class="pill ${r.status==='مقبول'?'done':r.status==='وارد'?'rdy':''}" style="${r.status==='معتذر'?'background:#dc2626':''}">${r.status==='وارد'?'بانتظار المتجر':esc(r.status)}</span></div>
+        <div style="margin-top:6px;white-space:pre-wrap">${esc(r.text)}</div>${r.inv?'<div class="muted">سُجِّل برقم '+esc(r.inv)+'</div>':''}${r.note?'<div class="muted">'+esc(r.note)+'</div>':''}</div>`).join('')}
+  else{h+=`<div id="msgs">${d.msgs.map(m=>`<div class="m ${m.from==='c'?'me':'them'}"><small>${esc(m.from==='c'?'انا':m.by)} · ${new Date(m.at).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small>${esc(m.text)}</div>`).join('')||'<p class="muted" style="text-align:center">اكتب سؤالك او طلبك، ويرد عليك المتجر هنا</p>'}</div>
+      <div style="display:flex;gap:8px;margin-top:10px"><textarea id="min" rows="2" placeholder="اكتب رسالتك..."></textarea><button class="btn" onclick="send()">ارسال</button></div><p id="merr" class="red" style="font-size:.85rem"></p>`;
+    const sn=get('zb_seen',{});sn[key(cur)]=Date.now();put('zb_seen',sn)}
+  $('main').innerHTML=h;if(draft)$('min').value=draft;if(foc)$('min').focus();const b=$('msgs');if(b)b.scrollTop=b.scrollHeight}
+
+// ---- متجر بالواتساب: يعمل بلا انترنت ولا خادم ----
+function renderWa(){if(!cache[key(cur)])load(cur);const d=cache[key(cur)];$('title').textContent=cur.name;
+  let h=`<div class="tabs"><button class="${tab!=='new'&&tab!=='chat'?'on':''}" onclick="tab='orders';render()">طلباتي</button><button class="${tab==='new'?'on':''}" onclick="tab='new';render()">طلب جديد</button><button class="${tab==='chat'?'on':''}" onclick="tab='chat';render()">مراسلة</button></div>`;
+  if(tab==='new'){
+    h+=`<div class="c"><b>ماذا تريد ان تطلب؟</b><textarea id="otext" rows="4" style="margin-top:8px" placeholder="مثال: غسل وكوي 3 قمصان وبدلة"></textarea>
+      <div style="margin-top:12px"><b>موقعك</b><p class="muted">يحدده هاتفك ويُرسل مع طلبك ليصلك العامل مباشرة.</p>
+      <button class="btn" style="width:100%;background:#059669" onclick="locate()">تحديد موقعي الآن</button><p id="oloc" class="muted" style="margin-top:6px">${oLoc?locTxt(oLoc):''}</p>
+      <input id="oaddr" placeholder="وصف العنوان (اختياري): المحلة، اقرب نقطة دالة" style="margin-top:6px"></div>
+      <p id="oerr" class="red" style="font-size:.85rem;min-height:1em"></p><button class="btn" style="width:100%;background:#25d366" onclick="orderWa()">ارسال الطلب بالواتساب</button></div>`}
+  else if(tab==='chat'){
+    h+=`<div class="c" style="text-align:center"><p class="muted" style="line-height:1.9">${esc(cur.name)} يتعامل بالواتساب. اضغط فتفتح محادثته مباشرة.</p>
+      <a class="btn" style="display:block;background:#25d366;text-decoration:none;margin-top:8px" target="_blank" href="${waUrl(cur,'السلام عليكم')}">مراسلة ${esc(cur.name)} بالواتساب</a></div>`}
+  else{h+=(d.reqs.length?d.reqs.slice().reverse().map(r=>`<div class="c"><div style="display:flex;justify-content:space-between"><span class="muted">${new Date(r.at).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span><span class="pill">أُرسل بالواتساب</span></div>
+      <div style="margin-top:6px;white-space:pre-wrap">${esc(r.text)}</div>${r.addr?'<div class="muted">'+esc(r.addr)+'</div>':''}</div>`).join(''):'<div class="c muted">لا طلبات بعد. اطلب من «طلب جديد».</div>')}
+  h+=`<div class="c muted" style="font-size:.85rem;line-height:1.9">هذا المتجر يعمل على جهازه وحده، فطلباتك ورسائلك تصله بالواتساب، وسجلها محفوظ في هاتفك.
+    واذا ربط المتجر اجهزته بخوادمنا ظهر لك هنا حسابك وما عليك وحال كل طلب وردوده مباشرة.</div>`;
+  $('main').innerHTML=h}
+function orderWa(){const text=$('otext').value.trim(),addr=$('oaddr').value.trim();if(!text){$('oerr').textContent='اكتب ما تريد طلبه';return}if(!oLoc&&!addr){$('oerr').textContent='حدد موقعك او اكتب عنوانك';return}
+  const L=String.fromCharCode(10),msg='طلب جديد من تطبيق «متاجري»'+L+L+text+L+(addr?L+'العنوان: '+addr:'')+(oLoc?L+'موقعي: https://www.google.com/maps/search/?api=1&query='+oLoc.lat+','+oLoc.lng:'');
+  window.open(waUrl(cur,msg),'_blank');const d=cache[key(cur)];d.reqs.push({at:Date.now(),text,addr});put('zb_cache',cache);oLoc=null;tab='orders';render()}
+let oLoc=null;
+const locTxt=l=>'تم التحديد ✓ (دقة '+l.acc+' م) · <a target="_blank" href="https://www.google.com/maps/search/?api=1&query='+l.lat+','+l.lng+'">تأكد على الخريطة</a>';
+function locate(){if(!navigator.geolocation){$('oloc').textContent='هاتفك لا يحدد الموقع — اكتب عنوانك';return}$('oloc').textContent='جارٍ التحديد...';
+  navigator.geolocation.getCurrentPosition(p=>{oLoc={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)};$('oloc').innerHTML=locTxt(oLoc)},
+    e=>{$('oloc').textContent=e.code===1?'لم تسمح بتحديد الموقع — اكتب عنوانك بالتفصيل':'تعذر التحديد — حاول في مكان مكشوف او اكتب عنوانك'},{enableHighAccuracy:true,timeout:20000})}
+async function order(){const text=$('otext').value.trim(),addr=$('oaddr').value.trim();if(!text){$('oerr').textContent='اكتب ما تريد طلبه';return}if(!oLoc&&!addr){$('oerr').textContent='حدد موقعك او اكتب عنوانك';return}
+  try{cache[key(cur)]=await api('/c/order',{...cur,text,addr,loc:oLoc});put('zb_cache',cache);oLoc=null;render()}catch(e){$('oerr').textContent=e.message}}
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const unb=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+let swReg=null;if(!NATIVE&&'serviceWorker' in navigator)navigator.serviceWorker.register('تطبيق_الزبون_sw.js',{scope:'تطبيق_الزبون'}).then(r=>swReg=r).catch(()=>{});
+const pushOk=()=>localStorage.getItem('zb_push')&&(NATIVE||window.Notification&&Notification.permission==='granted');
+// اشتراك واحد لهذا الهاتف يُسجَّل عند كل متجر محفوظ
+async function pushOn(quiet){
+  if(NATIVE)try{const PN=Capacitor.registerPlugin('PushNotifications');if((await PN.requestPermissions()).receive!=='granted')throw new Error('لم تُمنح الموافقة على التنبيهات');
+    const token=await new Promise((ok,no)=>{PN.addListener('registration',t=>ok(t.value));PN.addListener('registrationError',e=>no(new Error('تعذر التسجيل في خدمة التنبيهات')));PN.register()});
+    await Promise.all(shops.filter(s=>!s.wa).map(s=>api('/c/sub',{...s,sub:{fcm:token}}).catch(()=>{})));localStorage.setItem('zb_push','1');if(!quiet)render();return}catch(e){if(!quiet)alert(e.message);return}
+  try{if(!swReg||!('PushManager' in window))throw new Error('هذا الهاتف لا يدعم التنبيهات. على آيفون: اضف التطبيق الى الشاشة الرئيسية اولاً');
+    if(await Notification.requestPermission()!=='granted')throw new Error('لم تُمنح الموافقة على التنبيهات');
+    const key=(await api('/vapid',{})).key,sub=await swReg.pushManager.getSubscription()||await swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb(key)});
+    await Promise.all(shops.filter(s=>!s.wa).map(s=>api('/c/sub',{...s,sub:sub.toJSON()}).catch(()=>{})));localStorage.setItem('zb_push','1');if(!quiet)render()}
+  catch(e){if(!quiet)alert(e.message)}}
+async function send(){const t=$('min').value.trim();if(!t)return;$('min').disabled=true;
+  try{cache[key(cur)]=await api('/c/send',{...cur,text:t});put('zb_cache',cache);render()}catch(e){$('merr').textContent=e.message;$('min').disabled=false}}
+const s=location.hash&&addFrom(location.hash);history.replaceState(null,'',location.pathname);go(s||undefined);
+if(pushOk())setTimeout(()=>pushOn(true),1500);   // يسجّل الاشتراك عند المتاجر المضافة حديثاً
+</script></body></html>

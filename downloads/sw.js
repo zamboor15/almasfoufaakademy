@@ -1,4 +1,4 @@
-const CACHE = 'matrix-academy-v5.0.1';
+const CACHE = 'matrix-academy-v5.1.0';
 const ASSETS = [
     './',
     'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'
@@ -43,4 +43,17 @@ self.addEventListener('fetch', e => {
             }))
         );
     }
+});
+
+// ===== تنبيهات فاتورة المصفوفة (تصل والتطبيق مغلق) =====
+self.addEventListener('push', e => {
+    let d = {}; try { d = e.data ? e.data.json() : {}; } catch {}
+    e.waitUntil(self.registration.showNotification(d.title || 'فاتورة المصفوفة', { body: d.body || '', tag: d.tag, icon: 'icon-192.png', badge: 'icon-192.png', dir: 'rtl', lang: 'ar' }));
+});
+self.addEventListener('notificationclick', e => {
+    e.notification.close();
+    e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+        const w = ws.find(x => decodeURIComponent(x.url).includes('فاتورة_المصفوفة'));
+        return w ? w.focus() : clients.openWindow('فاتورة_المصفوفة_v3.html');
+    }));
 });

@@ -578,7 +578,7 @@ table th:first-child{border-radius:0 8px 0 0}table th:last-child{border-radius:8
         <div style="text-align:center">
             <i class="fas fa-shield-alt" style="font-size:3rem;color:#6366f1;margin-bottom:12px"></i>
             <h2 style="color:#6366f1;margin-bottom:4px">فاتورة المصفوفة الذكية</h2>
-            <p style="color:#64748b;margin-bottom:16px;font-size:.9rem">النسخة 2.0 — نظام نقاط البيع الذكي</p>
+            <p style="color:#64748b;margin-bottom:16px;font-size:.9rem">النسخة 3.0 — نظام ادارة المتجر</p>
         </div>
         <!-- تبويبات -->
         <div style="display:flex;gap:4px;margin-bottom:16px">
@@ -591,11 +591,11 @@ table th:first-child{border-radius:0 8px 0 0}table th:last-child{border-radius:8
         <div id="gPanelActivate">
             <div style="text-align:right;margin-bottom:12px">
                 <label style="display:block;margin-bottom:4px;font-weight:600;font-size:.85rem">رقم هاتفك:</label>
-                <input type="tel" id="gatePhone" placeholder="07xxxxxxxxx" maxlength="16" style="width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:8px;font-size:1rem;direction:ltr;text-align:center" inputmode="tel">
+                <input type="tel" id="gatePhone" placeholder="07xxxxxxxxx" maxlength="13" style="width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:8px;font-size:1rem;direction:ltr;text-align:center" inputmode="tel">
             </div>
             <div style="text-align:right;margin-bottom:12px">
                 <label style="display:block;margin-bottom:4px;font-weight:600;font-size:.85rem">مفتاح التفعيل:</label>
-                <input type="text" id="gateKeyInput" placeholder="الصق المفتاح هنا" style="width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:8px;font-size:1rem;text-align:center;direction:ltr;font-size:.8rem" autocomplete="off">
+                <input type="text" id="gateKeyInput" placeholder="MTRX-XXXX-XXXX-XXXX" maxlength="19" style="width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:8px;font-size:1rem;text-align:center;letter-spacing:2px;direction:ltr" oninput="formatKey(this)" autocomplete="off">
                 <p id="gateKeyErr" style="color:#ef4444;font-size:.8rem;margin-top:4px;min-height:1.2em"></p>
             </div>
             <button onclick="activateKey()" style="width:100%;padding:12px;background:#6366f1;color:#fff;border:none;border-radius:8px;font-size:1rem;font-weight:700;cursor:pointer"><i class="fas fa-check-circle"></i> تفعيل</button>
@@ -668,25 +668,30 @@ table th:first-child{border-radius:0 8px 0 0}table th:last-child{border-radius:8
 
 <script>
 // ========== الثوابت ==========
-const V='3.0.0';
+const V='3.0.1';
 const UPDATE_CHECK_URL='https://almasfoufaakademy.com/downloads/invoice_version.json';
-const K={cfg:'msi_cfg',prod:'msi_prod',cust:'msi_cust',inv:'msi_inv',exp:'msi_exp',users:'msi_users',cnt:'msi_cnt',sales:'msi_sales',lic:'msi_lic',emp:'msi_emp',att:'msi_att',adv:'msi_adv'};
+const K={cfg:'msi_cfg',prod:'msi_prod',cust:'msi_cust',inv:'msi_inv',exp:'msi_exp',users:'msi_users',cnt:'msi_cnt',sales:'msi_sales',lic:'msi_lic',emp:'msi_emp',att:'msi_att',adv:'msi_adv',msg:'msi_msg',loc:'msi_loc',req:'msi_req'};
 const TRIAL_DAYS=30;
 const CONTACT_PHONES=['07808923210','07725786161'];
 const LICENSE_PRICE='60,000';
 // ===== الترخيص: توقيع رقمي — البرنامج يحمل المفتاح العام فقط فيتحقق ولا يستطيع الاصدار =====
-const LIC_PUB='';
+// المفتاح المحلي مربوط برمز هذا الجهاز، والمفتاح السحابي مربوط برقم الحساب ويتحقق منه الخادم
+const LIC_PUB='BAvMJFYb9jzl9KhU9Fw2OKAru7gM_737TUOw_rcOLfNMyLSoKOei6OVMw4Ypasd7yfZEBdCEVeWQYb43c60_iTw';
 const licPhone=p=>{p=String(p).replace(/\D/g,'');if(p.startsWith('964'))p=p.slice(3);if(p.startsWith('0'))p=p.slice(1);return p};
 const b64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-async function verifyLicenseKey(key,phone){
-    try{const [tag,pl,sig]=String(key).trim().split('.');if(tag!=='MTRX3'||!LIC_PUB||!crypto.subtle)return false;
-        if(new TextDecoder().decode(b64u(pl)).split('|')[0]!==licPhone(phone))return false;
+function devCode(){let c=localStorage.getItem('msi_dev');if(!c){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';c=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>A[x%32]).join('');localStorage.setItem('msi_dev',c)}return c}
+const devShow=()=>devCode().replace(/^(.{4})/,'$1-');
+// يعيد صاحب المفتاح (رمز جهاز مسبوقاً بـ D: او رقم هاتف) اذا صح التوقيع، والا null
+async function keySubject(key){
+    try{const [tag,pl,sig]=String(key).trim().split('.');if(tag!=='MTRX3'||!LIC_PUB||!crypto.subtle)return null;
         const pub=await crypto.subtle.importKey('raw',b64u(LIC_PUB),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
-        return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pub,b64u(sig),b64u(pl))}
-    catch{return false}
+        return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pub,b64u(sig),b64u(pl))?new TextDecoder().decode(b64u(pl)).split('|')[0]:null}
+    catch{return null}
 }
-// عند كل تشغيل: ترخيص «دائم» بلا توقيع صحيح يُلغى (يمنع كتابته يدوياً في المتصفح)
-async function reverifyLicense(){const lic=getLic();if(crypto.subtle&&lic&&lic.type==='full'&&!(await verifyLicenseKey(lic.key,lic.phone))){localStorage.removeItem(K.lic);location.reload()}}
+async function verifyLicenseKey(key){const s=await keySubject(key);if(!s)return false;
+    return s.startsWith('D:')?s==='D:'+devCode():!!(window.SYNC&&SYNC.st.mode==='cloud'&&s===licPhone(SYNC.st.phone))}
+// عند كل تشغيل: ترخيص «دائم» بلا توقيع صحيح لهذا الجهاز او لهذا الحساب يُلغى
+async function reverifyLicense(){const lic=getLic();if(crypto.subtle&&lic&&lic.type==='full'&&!(await verifyLicenseKey(lic.key))){localStorage.removeItem(K.lic);location.reload()}}
 // ===== عرض تفاصيل طريقة الدفع =====
 let _buyAccount='';
 function copyAccount(){
@@ -767,8 +772,8 @@ function showBuyMethod(type){
     html+='</ol></div>';
     // ازرار التواصل
     html+='<div style="display:flex;gap:8px;flex-wrap:wrap">';
-    html+='<a href="https://wa.me/964'+ph1+'?text='+encodeURIComponent('السلام عليكم — اريد شراء ترخيص فاتورة المصفوفة ('+type+')')+'" target="_blank" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;background:#25d366;color:#fff;border-radius:8px;text-decoration:none;font-weight:700;font-size:.85rem"><i class="fab fa-whatsapp"></i> واتساب 1</a>';
-    html+='<a href="https://wa.me/964'+ph2+'?text='+encodeURIComponent('السلام عليكم — اريد شراء ترخيص فاتورة المصفوفة ('+type+')')+'" target="_blank" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;background:#25d366;color:#fff;border-radius:8px;text-decoration:none;font-weight:700;font-size:.85rem"><i class="fab fa-whatsapp"></i> واتساب 2</a>';
+    html+='<a href="https://wa.me/964'+ph1+'?text='+encodeURIComponent('السلام عليكم — اريد شراء ترخيص فاتورة المصفوفة ('+type+') — رمز جهازي: '+devShow())+'" target="_blank" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;background:#25d366;color:#fff;border-radius:8px;text-decoration:none;font-weight:700;font-size:.85rem"><i class="fab fa-whatsapp"></i> واتساب 1</a>';
+    html+='<a href="https://wa.me/964'+ph2+'?text='+encodeURIComponent('السلام عليكم — اريد شراء ترخيص فاتورة المصفوفة ('+type+') — رمز جهازي: '+devShow())+'" target="_blank" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;background:#25d366;color:#fff;border-radius:8px;text-decoration:none;font-weight:700;font-size:.85rem"><i class="fab fa-whatsapp"></i> واتساب 2</a>';
     html+='</div>';
     html+='<p style="text-align:center;font-size:.8rem;color:#94a3b8;margin-top:10px"><i class="fas fa-info-circle"></i> بعد التحويل سيتم ارسال مفتاح التفعيل خلال دقائق</p>';
     html+='</div>';
@@ -980,7 +985,7 @@ function toast(m,t='ok'){const e=document.createElement('div');e.className='toas
 // ========== ادوات ==========
 function gid(){return Date.now().toString(36)+Math.random().toString(36).substr(2,6)}
 function fnum(n){return n==null?'0':Number(n).toLocaleString('en-US')}
-function today(){return new Date().toISOString().split('T')[0]}
+function today(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function daysBetween(d1,d2){return Math.floor((new Date(d2)-new Date(d1))/864e5)}
 function refreshDropdowns(){
     // posCustomer اصبح hidden input — لا حاجة لتعبئة select
@@ -1892,7 +1897,7 @@ function forgotPassword(){
 
 // ========== النسخ الاحتياطي ==========
 function exportAll(){
-    const d={v:V,date:new Date().toISOString(),cfg,products,customers,invoices,expenses,users,cnt,salesLog,employees,attendance,advances};
+    const d={v:V,date:new Date().toISOString(),cfg,products,customers,invoices,expenses,users,cnt,salesLog,employees,attendance,advances,messages};
     const b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='نسخة_فاتورة_'+today()+'.json';a.click();toast('تم التصدير');
 }
@@ -1904,7 +1909,7 @@ function importAll(e){
             if(d.cfg){cfg=d.cfg;S('cfg',cfg)}if(d.products){products=d.products;S('prod',products)}
             if(d.customers){customers=d.customers;S('cust',customers)}if(d.invoices){invoices=d.invoices;S('inv',invoices)}
             if(d.expenses){expenses=d.expenses;S('exp',expenses)}if(d.users){users=d.users;S('users',users)}
-            if(d.cnt){cnt=d.cnt;localStorage.setItem(K.cnt,cnt)}if(d.salesLog){salesLog=d.salesLog;S('sales',salesLog)}if(d.employees){employees=d.employees;S('emp',employees)}if(d.attendance){attendance=d.attendance;S('att',attendance)}if(d.advances){advances=d.advances;S('adv',advances)}
+            if(d.cnt){cnt=d.cnt;localStorage.setItem(K.cnt,cnt)}if(d.salesLog){salesLog=d.salesLog;S('sales',salesLog)}if(d.employees){employees=d.employees;S('emp',employees)}if(d.attendance){attendance=d.attendance;S('att',attendance)}if(d.advances){advances=d.advances;S('adv',advances)}if(d.messages){messages=d.messages;S('msg',messages)}
             toast('تم الاستيراد');startApp();
         }catch{toast('ملف غير صالح','er')}
     };r.readAsText(f);e.target.value='';
@@ -2123,7 +2128,7 @@ function checkLicense(){
     const lic=getLic();
     if(!lic)return false;
     if(lic.type==='full')return true;
-    if(lic.type==='trial'){const exp=new Date(lic.expiry);return new Date()<=exp}
+    if(lic.type==='trial')return !!(window.SYNC&&SYNC.st.mode==='cloud'&&SYNC.st.token)&&new Date()<=new Date(lic.expiry);
     return false;
 }
 function trialDaysLeft(){const lic=getLic();if(!lic||lic.type!=='trial')return -1;return Math.ceil((new Date(lic.expiry)-new Date())/(86400000))}
@@ -2135,29 +2140,6 @@ function gateTab(tab){
         btn.style.color=t===tab?'#fff':'#334155';
         btn.style.borderColor=t===tab?'#6366f1':'#e2e8f0';
     });
-}
-async function activateKey(){
-    const phone=document.getElementById('gatePhone').value.trim();
-    const key=document.getElementById('gateKeyInput').value.trim();
-    const err=document.getElementById('gateKeyErr');
-    if(!phone||phone.length<10){err.textContent='ادخل رقم هاتفك (نفس الرقم المُرسل عبر واتساب)';return}
-    if(!key){err.textContent='ادخل مفتاح التفعيل';return}
-    if(await verifyLicenseKey(key,phone)){
-        S('lic',{type:'full',key:key,phone:phone,date:new Date().toISOString()});
-        toast('تم التفعيل بنجاح! ترخيص دائم','ok');
-        document.getElementById('licenseGate').classList.add('hide');
-        licenseCheck();
-    }else{err.textContent='مفتاح غير صحيح — تأكد من الرقم والمفتاح معاً'}
-}
-function startTrial(){
-    const lic=getLic();
-    if(lic&&lic.type==='trial'){toast('انت بالفعل في الفترة التجريبية','warn');document.getElementById('licenseGate').classList.add('hide');licenseCheck();return}
-    if(lic&&lic.type==='full'){document.getElementById('licenseGate').classList.add('hide');licenseCheck();return}
-    const exp=new Date();exp.setDate(exp.getDate()+TRIAL_DAYS);
-    S('lic',{type:'trial',date:new Date().toISOString(),expiry:exp.toISOString()});
-    toast('بدأت الفترة التجريبية — '+TRIAL_DAYS+' يوم مجاناً','ok');
-    document.getElementById('licenseGate').classList.add('hide');
-    licenseCheck();
 }
 function licenseCheck(){
     if(!checkLicense()){
@@ -2187,7 +2169,7 @@ function renderLicense(){
         </div>
         <div style="text-align:center;padding:16px">
             <p style="font-weight:700;margin-bottom:8px"><i class="fas fa-key" style="color:var(--p)"></i> ادخل مفتاح التفعيل:</p>
-            <div class="fg"><label>رقم هاتفك</label><input type="tel" id="licPagePhone" placeholder="07xxxxxxxxx" maxlength="16" style="direction:ltr;text-align:center"></div>
+            <div class="fg"><label>رقم هاتفك</label><input type="tel" id="licPagePhone" placeholder="07xxxxxxxxx" maxlength="13" style="direction:ltr;text-align:center"></div>
             <div class="fg"><label>المفتاح</label><input type="text" id="licPageKey" placeholder="الصق المفتاح هنا" style="text-align:center;direction:ltr;font-size:.8rem"></div>
             <p id="licPageErr" style="color:var(--err);font-size:.8rem;min-height:1.2em"></p>
             <button class="btn btn-p" onclick="activateFromPage()"><i class="fas fa-check"></i> تفعيل</button>
@@ -2209,15 +2191,6 @@ function renderLicense(){
         </ul></div>
         `;
     }
-}
-async function activateFromPage(){
-    const phone=document.getElementById('licPagePhone').value.trim();
-    const key=document.getElementById('licPageKey').value.trim();
-    const err=document.getElementById('licPageErr');
-    if(!phone||phone.length<10){err.textContent='ادخل رقم هاتفك';return}
-    if(!key){err.textContent='ادخل المفتاح';return}
-    if(await verifyLicenseKey(key,phone)){S('lic',{type:'full',key:key,phone:phone,date:new Date().toISOString()});toast('تم التفعيل — ترخيص دائم!','ok');renderLicense()}
-    else{err.textContent='مفتاح غير صحيح — تأكد من الرقم والمفتاح'}
 }
 // ========== التحديثات ==========
 let _updateUrl='';
@@ -2400,7 +2373,10 @@ if('serviceWorker' in navigator){
 }
 
 // ================= النسخة الثالثة: القوالب، الطلبات، العاملون، الحضور، التخزين السحابي =================
-const SYNC_URL='';   // عنوان خادم المزامنة — يُملأ بعد نشر الخادم. فارغ = الخيار السحابي معطَّل
+const SYNC_URL='';
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());   // داخل تطبيق الاندرويد
+const NP=n=>(NP[n]=NP[n]||Capacitor.registerPlugin(n));
+const CUST_APP='https://almasfoufaakademy.com/downloads/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82_%D8%A7%D9%84%D8%B2%D8%A8%D9%88%D9%86.html';   // تطبيق_الزبون.html   // عنوان خادم المزامنة — يُملأ بعد نشر الخادم. فارغ = الخيار السحابي معطَّل
 
 // ---------- تجزئة كلمات المرور (لا تُحفظ نصاً مقروءاً) ----------
 function sha256(str){
@@ -2437,7 +2413,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const wa=p=>{p=String(p||'').replace(/\D/g,'');if(p.startsWith('0'))p='964'+p.slice(1);return p};
 const invPaid=i=>(i.payments||[]).reduce((s,p)=>s+p.amount,0);
 
-let employees=L('emp')||[],attendance=L('att')||[],advances=L('adv')||[];
+let employees=L('emp')||[],attendance=L('att')||[],advances=L('adv')||[],messages=L('msg')||[],locs=L('loc')||[],reqs=L('req')||[];
+let posLoc=null,posReq=null,watchId=null,lastLoc=null;
+let chatTh='team';
 let ordFilter='open';
 
 const V3={
@@ -2447,9 +2425,12 @@ const V3={
         inv.insertAdjacentHTML('afterend','<div class="si" id="siOrders" onclick="showPage(\'orders\')"><i class="fas fa-list-check"></i> متابعة الطلبات</div>');
         side.querySelector('[onclick*="\'expenses\'"]').insertAdjacentHTML('afterend',
             '<div class="si" id="siStaff" onclick="showPage(\'staff\')"><i class="fas fa-id-badge"></i> العاملون والرواتب</div>'+
-            '<div class="si" onclick="showPage(\'att\')"><i class="fas fa-user-clock"></i> الحضور</div>');
+            '<div class="si" onclick="showPage(\'att\')"><i class="fas fa-user-clock"></i> الحضور</div>'+
+            '<div class="si" onclick="showPage(\'wa\')"><i class="fab fa-whatsapp"></i> رسائل واتساب</div>');
+        inv.insertAdjacentHTML('beforebegin','<div class="si" onclick="showPage(\'field\')"><i class="fas fa-location-dot"></i> الميدان والمواقع</div>');
+        inv.insertAdjacentHTML('beforebegin','<div class="si" onclick="showPage(\'chat\')"><i class="fas fa-comments"></i> المراسلات <b id="chatBadge" style="background:var(--err);color:#fff;border-radius:20px;padding:0 7px;font-size:.7rem;display:none"></b></div>');
         document.getElementById('pg-license').insertAdjacentHTML('afterend',
-            '<div id="pg-orders" class="page"></div><div id="pg-staff" class="page"></div><div id="pg-att" class="page"></div>');
+            '<div id="pg-orders" class="page"></div><div id="pg-staff" class="page"></div><div id="pg-att" class="page"></div><div id="pg-wa" class="page"></div><div id="pg-chat" class="page"></div><div id="pg-field" class="page"></div>');
         document.querySelector('#pg-settings .tabs').insertAdjacentHTML('beforeend',
             '<button class="tab" onclick="setTab=\'storage\';renderSettings();actTab(this)">التخزين</button>');
         document.body.insertAdjacentHTML('beforeend','<div class="modal-o" id="v3Modal"><div class="modal" style="max-width:520px"><div class="mh"><h3 id="v3MT"></h3><button class="mx" onclick="closeM(\'v3Modal\')">&times;</button></div><div class="mb" id="v3MB"></div></div></div>');
@@ -2457,6 +2438,25 @@ const V3={
         document.getElementById('typeGrid').insertAdjacentHTML('beforeend','<div class="type-card" data-type="مكوى"><i class="fas fa-shirt"></i><span>مكوى / مغسلة</span></div>');
         document.querySelector('#typeGrid [data-type="مكوى"]').onclick=function(){document.querySelectorAll('.type-card').forEach(x=>x.classList.remove('selected'));this.classList.add('selected');selectedType='مكوى'};
         document.getElementById('qaPhone').closest('.fg').insertAdjacentHTML('afterend','<div class="fg"><label>نوع النشاط *</label><select id="qaType">'+TYPES.map(t=>`<option ${t==='مختلط'?'selected':''}>${t}</option>`).join('')+'</select></div>');
+        const inp='width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:8px;font-size:1rem;text-align:center;direction:ltr;box-sizing:border-box',big='width:100%;padding:12px;color:#fff;border:none;border-radius:8px;font-size:1rem;font-weight:700;cursor:pointer;margin-top:8px';
+        document.getElementById('gPanelActivate').innerHTML=`<div style="background:#eef2ff;border-radius:12px;padding:14px;text-align:center;margin-bottom:12px">
+            <p style="font-size:.85rem;color:#475569">رمز هذا الجهاز — ارسله عند الشراء ليصدر مفتاحك له:</p>
+            <p style="font-size:1.6rem;font-weight:800;letter-spacing:3px;direction:ltr;color:#4f46e5;margin:6px 0">${devShow()}</p>
+            <button onclick="navigator.clipboard.writeText(devShow());toast('نُسخ الرمز')" style="padding:6px 14px;border:2px solid #c7d2fe;background:#fff;color:#4f46e5;border-radius:8px;font-weight:700;cursor:pointer">نسخ</button>
+            <a target="_blank" href="https://wa.me/964${CONTACT_PHONES[0].slice(1)}?text=${encodeURIComponent('السلام عليكم — اريد شراء ترخيص فاتورة المصفوفة\nرمز جهازي: '+devShow())}" style="padding:6px 14px;border:2px solid #86efac;background:#fff;color:#059669;border-radius:8px;font-weight:700;text-decoration:none;display:inline-block">ارساله بواتساب</a></div>
+            <label style="display:block;margin-bottom:4px;font-weight:600;font-size:.85rem;text-align:right">مفتاح التفعيل:</label>
+            <input id="gateKeyInput" placeholder="الصق المفتاح هنا" autocomplete="off" style="${inp};font-size:.8rem">
+            <p id="gateKeyErr" style="color:#ef4444;font-size:.8rem;margin-top:4px;min-height:1.2em"></p>
+            <button onclick="activateKey()" style="${big};background:#6366f1">تفعيل</button>
+            <p style="font-size:.78rem;color:#64748b;margin-top:10px;text-align:right">الترخيص لهذا الجهاز وحده. اذا غيّرت الجهاز او مسحت بيانات المتصفح تغيّر الرمز واحتجت مفتاحاً جديداً.</p>`;
+        document.getElementById('gTabTrial').innerHTML='<i class="fas fa-cloud"></i> تجربة / سحابة';
+        document.getElementById('gPanelTrial').innerHTML=!SYNC_URL?'<p style="background:#fff8e6;border:1px solid #f0d79a;color:#7a5a12;border-radius:10px;padding:14px;font-size:.9rem">التجربة المجانية تعمل عبر الحساب السحابي، وهو لم يُفعَّل بعد في هذه النسخة.</p>':
+            `<div style="background:#f0fdf4;border-radius:12px;padding:14px;margin-bottom:12px"><h3 style="color:#059669;margin-bottom:4px">30 يوماً مجاناً على الحساب السحابي</h3>
+            <p style="font-size:.85rem;color:#64748b">تُحسب المدة من يوم انشاء الحساب، وبياناتك تبقى معك بعدها.</p></div>
+            <input id="tPhone" type="tel" placeholder="رقم هاتف المتجر" style="${inp};margin-bottom:8px"><input id="tPass" type="password" placeholder="كلمة مرور السحابة (6 خانات فاكثر)" style="${inp}">
+            <p id="tErr" style="color:#ef4444;font-size:.8rem;margin-top:4px;min-height:1.2em"></p>
+            <button onclick="V3.trialStart()" style="${big};background:#10b981">انشاء حساب وبدء التجربة</button>
+            <button onclick="V3.link('tPhone','tPass','tErr')" style="${big};background:#fff;color:#4f46e5;border:2px solid #c7d2fe">عندي حساب سحابي — ربط هذا الجهاز</button>`;
         if(SYNC_URL)document.getElementById('newAccountForm').insertAdjacentHTML('beforeend','<button onclick="V3.linkDialog()" style="background:transparent;border:2px solid var(--b);color:var(--p);padding:10px;border-radius:8px;font-size:.85rem;cursor:pointer;width:100%;margin-top:8px"><i class="fas fa-cloud-arrow-down"></i> عندي حساب سحابي — اربط هذا الجهاز</button>');
     },
     // ---- تطبيق القالب على الواجهة ----
@@ -2466,14 +2466,16 @@ const V3={
         lab('pos',t.pos||'نقطة البيع');lab('products',t.prod||'المنتجات');
         document.querySelectorAll('.bnav[onclick*="\'pos\'"] span').forEach(s=>s.textContent=t.pos?'طلب':'البيع');
         document.querySelectorAll('.bnav[onclick*="\'products\'"] span').forEach(s=>s.textContent=t.item?'الاصناف':'المنتجات');
-        document.getElementById('siOrders').style.display=t.flow?'':'none';
+        document.getElementById('siOrders').style.display=t.flow||SYNC.on()?'':'none';   // الطلبات الواردة من تطبيق الزبون تظهر هنا لكل الانواع
         document.getElementById('siStaff').style.display=curUser&&curUser.role==='admin'?'':'none';
         let x=document.getElementById('posExtra');if(x)x.remove();
-        if(t.due||t.table)document.getElementById('posPayment').closest('.fg').insertAdjacentHTML('afterend','<div class="fg" id="posExtra" style="margin:8px 0 0">'+
-            (t.due?'<label>موعد التسليم</label><input type="date" id="posDue">':'<label>رقم الطاولة</label><input type="text" id="posTable" placeholder="اتركه فارغاً للسفري">')+'</div>');
+        document.getElementById('posPayment').closest('.fg').insertAdjacentHTML('afterend','<div class="fg" id="posExtra" style="margin:8px 0 0">'+
+            (t.due?'<label>موعد التسليم</label><input type="date" id="posDue">':t.table?'<label>رقم الطاولة</label><input type="text" id="posTable" placeholder="اتركه فارغاً للسفري">':'')+
+            '<label style="margin-top:6px">موقع الزبون (للتوصيل)</label><div style="display:flex;gap:6px"><input id="posLocIn" placeholder="الصق رابط خرائط او احداثيات" style="flex:1" onchange="posLoc=V3.parseLoc(this.value);V3.locShow()">'+
+            '<button type="button" class="btn btn-o" style="font-size:.8rem" onclick="V3.here(l=>{posLoc=l;V3.locShow()})" title="موقعي الحالي"><i class="fas fa-crosshairs"></i></button></div><small id="posLocTxt" style="color:var(--t2)"></small></div>');
         SYNC.badge();
     },
-    pages:{orders:()=>V3.renderOrders(),staff:()=>V3.renderStaff(),att:()=>V3.renderAtt()},
+    pages:{orders:()=>V3.renderOrders(),staff:()=>V3.renderStaff(),att:()=>V3.renderAtt(),wa:()=>V3.renderWa(),chat:()=>V3.renderChat(),field:()=>V3.renderField()},
     modal(title,html){document.getElementById('v3MT').textContent=title;document.getElementById('v3MB').innerHTML=html;openM('v3Modal')},
 
     // ---- متابعة الطلبات (للأنشطة التي لطلبها مراحل) ----
@@ -2482,7 +2484,7 @@ const V3={
         const all=invoices.filter(i=>i.status),late=i=>i.due&&i.status!==last&&i.due<today();
         const f=all.filter(i=>ordFilter==='open'?i.status!==last:ordFilter==='late'?late(i):i.status===ordFilter);
         const chip=(k,txt,n)=>`<button class="tab ${ordFilter===k?'active':''}" onclick="ordFilter='${k}';V3.renderOrders()">${txt} (${n})</button>`;
-        el.innerHTML=`<div class="card"><div class="ch"><h2><i class="fas fa-list-check"></i> متابعة الطلبات</h2>
+        el.innerHTML=V3.reqRows()+`<div class="card"><div class="ch"><h2><i class="fas fa-list-check"></i> متابعة الطلبات</h2>
             <button class="btn btn-p" onclick="showPage('pos')"><i class="fas fa-plus"></i> ${tpl().pos||'طلب جديد'}</button></div>
             <div class="tabs" style="flex-wrap:wrap">${chip('open','غير المسلَّمة',all.filter(i=>i.status!==last).length)}${flow.map(s=>chip(s,s,all.filter(i=>i.status===s).length)).join('')}${tpl().due?chip('late','متأخرة',all.filter(late).length):''}</div>
             ${f.length?f.slice().reverse().map(i=>{const c=customers.find(x=>x.id===i.customerId),rem=i.total-invPaid(i),nx=flow[flow.indexOf(i.status)+1];
@@ -2495,6 +2497,8 @@ const V3={
                 ${nx?`<button class="btn btn-s" style="font-size:.8rem" onclick="V3.advance('${i.id}')"><i class="fas fa-forward"></i> ${esc(nx)}</button>`:''}
                 ${rem>0?`<button class="btn btn-o" style="font-size:.8rem" onclick="openPayModal('${i.id}')"><i class="fas fa-money-bill"></i> دفعة</button>`:''}
                 ${c&&c.phone&&i.status===flow[flow.length-2]?`<a class="btn btn-o" style="font-size:.8rem" target="_blank" href="https://wa.me/${wa(c.phone)}?text=${encodeURIComponent('مرحباً '+c.name+'، طلبك رقم '+i.number+' جاهز للاستلام من '+cfg.shop+(rem>0?'. المتبقي '+fnum(rem)+' '+cfg.currency:''))}"><i class="fab fa-whatsapp"></i> اشعار الجاهزية</a>`:''}
+                ${i.loc?`<a class="btn btn-o" style="font-size:.8rem" target="_blank" href="${V3.dirUrl(i.loc)}"><i class="fas fa-location-dot"></i> الموقع</a>`:''}
+                ${curUser.role==='admin'&&users.length>1?`<select style="font-size:.8rem;border-radius:8px;border:2px solid var(--b)" onchange="V3.assign('${i.id}',this.value)"><option value="">بلا تكليف</option>${users.map(u=>`<option value="${u.id}" ${i.to===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select>`:''}
                 <button class="btn btn-o" style="font-size:.8rem" onclick="viewInv('${i.id}')"><i class="fas fa-eye"></i> عرض</button></div></div>`}).join('')
             :'<p style="text-align:center;color:var(--t2);padding:30px">لا توجد طلبات هنا</p>'}</div>`;
     },
@@ -2556,15 +2560,178 @@ const V3={
         if(!a){a={id:gid(),empId,date:d,in:Date.now()};attendance.push(a)}else a.out=Date.now();
         S('att',attendance);V3.renderAtt()},
 
+    // ---- رسائل واتساب: تقرير لصاحب العمل، كشف لكل عامل، كشف لكل زبون (تعمل بلا خادم) ----
+    waMsg:{
+        owner(){const d=today(),inv=invoices.filter(i=>i.date===d),pays=invoices.flatMap(i=>(i.payments||[]).filter(p=>p.date===d)),debt=invoices.reduce((s,i)=>s+Math.max(0,i.total-invPaid(i)),0),
+            flow=tpl().flow,last=flow&&flow[flow.length-1],late=invoices.filter(i=>i.status&&i.status!==last&&i.due&&i.due<d).length,adv=advances.filter(a=>a.date===d&&a.type!=='راتب').reduce((s,a)=>s+a.amount,0),c=' '+cfg.currency;
+            return['تقرير '+cfg.shop+' — '+d,'',(flow?'الطلبات':'الفواتير')+' اليوم: '+inv.length+' بقيمة '+fnum(inv.reduce((s,i)=>s+i.total,0))+c,'المقبوض اليوم: '+fnum(pays.reduce((s,p)=>s+p.amount,0))+c,
+                'ربح اليوم: '+fnum(salesLog.filter(x=>x.date===d).reduce((s,x)=>s+x.profit,0))+c,'مجموع الديون على الزبائن: '+fnum(debt)+c,
+                ...(flow?['غير المسلَّم: '+invoices.filter(i=>i.status&&i.status!==last).length+(late?' (منها '+late+' متأخر)':'')]:[]),
+                ...(adv?['سلف وخصومات اليوم: '+fnum(adv)+c]:[]),...(employees.length?['الحاضرون اليوم: '+attendance.filter(a=>a.date===d).length+' من '+employees.filter(e=>!e.gone).length]:[]),'','ارسله: '+curUser.name].join('\n')},
+        emp(e){const m=V3.monthOf(today()),x=V3.empMonth(e,m),c=' '+cfg.currency;
+            return['مرحباً '+e.name,'كشفك لشهر '+m+' — '+cfg.shop,'','الراتب: '+fnum(e.salary)+c,'السلف: '+fnum(x.adv)+c,'الخصومات: '+fnum(x.ded)+c,'المصروف لك: '+fnum(x.paid)+c,'المتبقي لك: '+fnum(x.rem)+c,
+                'ايام الحضور: '+attendance.filter(a=>a.empId===e.id&&V3.monthOf(a.date)===m).length].join('\n')},
+        cust(cu){const mine=invoices.filter(i=>i.customerId===cu.id),due=mine.filter(i=>i.total-invPaid(i)>0),flow=tpl().flow,rdy=flow?mine.filter(i=>i.status===flow[flow.length-2]):[],c=' '+cfg.currency;
+            return['مرحباً '+cu.name,'كشف حسابك لدى '+cfg.shop+' — '+today(),'',...(rdy.length?['طلبات جاهزة للاستلام: '+rdy.map(i=>i.number).join('، '),'']:[]),
+                ...due.map(i=>i.number+' ('+i.date+'): متبقي '+fnum(i.total-invPaid(i))+c),'المجموع المطلوب: '+fnum(due.reduce((s,i)=>s+i.total-invPaid(i),0))+c,'',cfg.footerNote||''].join('\n')}
+    },
+    waLink:(phone,msg)=>'https://wa.me/'+wa(phone)+'?text='+encodeURIComponent(msg),
+    renderWa(){
+        const adm=curUser.role==='admin',flow=tpl().flow,own=cfg.ownerPhone||cfg.phone||'',
+            btn=(ph,msg)=>ph?`<a class="btn btn-s" style="font-size:.8rem;text-decoration:none" target="_blank" href="${V3.waLink(ph,msg)}"><i class="fab fa-whatsapp"></i> ارسال</a>`:'<small style="color:var(--err)">لا يوجد رقم</small>',
+            row=(name,sub,ph,msg)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--b);border-radius:10px;padding:10px;margin-top:8px"><div><b>${esc(name)}</b><div style="font-size:.8rem;color:var(--t2)">${sub}</div></div>${btn(ph,msg)}</div>`,
+            custs=customers.map(c=>{const mine=invoices.filter(i=>i.customerId===c.id),debt=mine.reduce((s,i)=>s+Math.max(0,i.total-invPaid(i)),0),rdy=flow?mine.filter(i=>i.status===flow[flow.length-2]).length:0;return{c,debt,rdy}}).filter(x=>x.debt>0||x.rdy);
+        document.getElementById('pg-wa').innerHTML=`<div class="card"><div class="ch"><h2><i class="fab fa-whatsapp"></i> رسائل واتساب</h2></div>
+            <p style="font-size:.85rem;color:var(--t2)">كل زر يفتح واتساب والرسالة مكتوبة جاهزة، وتضغط انت «ارسال». تعمل بلا خادم.</p></div>
+            <div class="card"><h3 style="font-size:1rem;margin-bottom:8px">لصاحب العمل: تقرير اليوم</h3>
+            <div class="fr"><div class="fg"><label>رقم واتساب صاحب العمل</label><input id="ownPh" value="${esc(own)}" onchange="cfg.ownerPhone=this.value.trim();S('cfg',cfg);V3.renderWa()"></div></div>
+            <pre style="background:var(--bg);border-radius:8px;padding:10px;font-size:.8rem;white-space:pre-wrap;font-family:inherit;margin-bottom:8px">${esc(V3.waMsg.owner())}</pre>${btn(own,V3.waMsg.owner())}</div>
+            ${adm?`<div class="card"><h3 style="font-size:1rem">للعاملين: كشف الشهر</h3>${employees.filter(e=>!e.gone).map(e=>row(e.name,'المتبقي له '+fnum(V3.empMonth(e,V3.monthOf(today())).rem),e.phone,V3.waMsg.emp(e))).join('')||'<p style="color:var(--t2);font-size:.85rem;margin-top:8px">لا يوجد عاملون</p>'}</div>`:''}
+            <div class="card"><h3 style="font-size:1rem">للزبائن: كشف الحساب${flow?' واشعار الجاهزية':''}</h3>${custs.map(x=>row(x.c.name,(x.debt?'عليه '+fnum(x.debt):'')+(x.debt&&x.rdy?' · ':'')+(x.rdy?x.rdy+' طلب جاهز':''),x.c.phone,V3.waMsg.cust(x.c))).join('')||'<p style="color:var(--t2);font-size:.85rem;margin-top:8px">لا زبون عليه دين او له طلب جاهز</p>'}</div>`;
+    },
+
+    // ---- المواقع: روابط خرائط غوغل تفتح في تطبيق الخرائط على الهاتف ----
+    mapUrl:l=>'https://www.google.com/maps/search/?api=1&query='+l.lat+','+l.lng,
+    dirUrl:l=>'https://www.google.com/maps/dir/?api=1&destination='+l.lat+','+l.lng,
+    parseLoc(t){const m=String(t).match(/(-?\d{1,2}\.\d{3,})\s*[, ]\s*(-?\d{1,3}\.\d{3,})/);if(!m)return null;const lat=+m[1],lng=+m[2];return Math.abs(lat)<=90&&Math.abs(lng)<=180?{lat,lng}:null},
+    here(cb){if(!navigator.geolocation){toast('هذا الجهاز لا يحدد الموقع','er');return}
+        navigator.geolocation.getCurrentPosition(p=>cb({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)}),
+            e=>toast(e.code===1?'لم تُمنح الموافقة على الموقع':'تعذر تحديد الموقع','er'),{enableHighAccuracy:true,timeout:15000})},
+    locShow(){const el=document.getElementById('posLocTxt');if(el)el.innerHTML=posLoc?`<i class="fas fa-location-dot" style="color:var(--ok)"></i> ${posLoc.lat}, ${posLoc.lng}${posLoc.acc?' (دقة '+posLoc.acc+' م)':''} · <a href="${V3.mapUrl(posLoc)}" target="_blank">عرض</a> · <a href="#" onclick="posLoc=null;V3.locShow();return false">حذف</a>`:''},
+    ago(t){const m=Math.round((Date.now()-t)/6e4);return m<1?'الآن':m<60?'قبل '+m+' د':m<1440?'قبل '+Math.round(m/60)+' س':'قبل '+Math.round(m/1440)+' يوم'},
+    // تتبع العامل: يرسل موقعه كل دقيقة او عند تحركه 50 متراً، والتطبيق مفتوح فقط، وبموافقته من جهازه
+    // تتبع العامل: يرسل موقعه كل دقيقة او عند تحركه 50 متراً، بموافقته ومن جهازه.
+    // في تطبيق الاندرويد يستمر والتطبيق مغلق (خدمة ظاهرة بتنبيه ثابت)، وفي المتصفح والتطبيق مفتوح فقط
+    onPos(l){const far=!lastLoc||Math.hypot((l.lat-lastLoc.lat)*111e3,(l.lng-lastLoc.lng)*92e3)>50;
+        if(!far&&Date.now()-lastLoc.at<6e4)return;lastLoc={...l,at:Date.now()};
+        const row={id:'u-'+curUser.id,name:curUser.name,...lastLoc},i=locs.findIndex(x=>x.id===row.id);if(i>=0)locs[i]=row;else locs.push(row);S('loc',locs);
+        if(NATIVE)SYNC.run();   // في الخلفية قد تتباطأ المؤقتات، فنرفع فوراً
+        const a=document.querySelector('.page.active');if(a&&a.id==='pg-field')V3.renderField()},
+    async track(on){
+        if(watchId!==null){if(NATIVE)await NP('BackgroundGeolocation').removeWatcher({id:watchId});else navigator.geolocation.clearWatch(watchId);watchId=null}
+        if(!on){localStorage.removeItem('msi_track');const i=locs.findIndex(x=>x.id==='u-'+curUser.id);if(i>=0){locs.splice(i,1);S('loc',locs)}V3.renderField();return}
+        const fail=code=>{toast(code===1?'لم تُمنح الموافقة على الموقع — اوقف التتبع':'تعذر تحديد الموقع','er');if(code===1)V3.track(false)};
+        if(NATIVE){try{await NP('PushNotifications').requestPermissions().catch(()=>{});   // اندرويد 13+: بلا اذن التنبيهات يختفي تنبيه التتبع الثابت
+            watchId=await NP('BackgroundGeolocation').addWatcher({backgroundTitle:'مشاركة موقعك تعمل',backgroundMessage:'يرى صاحب العمل موقعك. اوقفها من صفحة «الميدان والمواقع»',requestPermissions:true,stale:false,distanceFilter:50},
+                (p,e)=>{if(e)return fail(e.code==='NOT_AUTHORIZED'?1:2);V3.onPos({lat:+p.latitude.toFixed(6),lng:+p.longitude.toFixed(6),acc:Math.round(p.accuracy)})})}
+            catch(e){return toast('تعذر بدء التتبع: '+e.message,'er')}}
+        else{if(!navigator.geolocation){toast('هذا الجهاز لا يحدد الموقع','er');return}
+            watchId=navigator.geolocation.watchPosition(p=>V3.onPos({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)}),e=>fail(e.code),{enableHighAccuracy:true,maximumAge:3e4})}
+        localStorage.setItem('msi_track','1');V3.renderField()},
+    renderField(){
+        const el=document.getElementById('pg-field'),adm=curUser.role==='admin',on=watchId!==null,flow=tpl().flow,last=flow&&flow[flow.length-1];
+        const mine=invoices.filter(i=>i.to===curUser.id&&i.status!==last);
+        const live=locs.filter(l=>Date.now()-l.at<864e5).sort((a,b)=>b.at-a.at),dest=invoices.filter(i=>i.loc&&i.status&&i.status!==last);
+        const card=(t,b)=>`<div class="card"><h3 style="font-size:1rem;margin-bottom:8px">${t}</h3>${b}</div>`;
+        el.innerHTML=card('<i class="fas fa-location-crosshairs"></i> مشاركة موقعي',(!SYNC.on()?'<p style="color:var(--warn);font-size:.85rem">التتبع يمر عبر الخادم: يعمل في التخزين السحابي فقط.</p>':
+                on?`<p style="color:var(--ok)"><i class="fas fa-circle" style="font-size:.6rem"></i> موقعك يُشارك الآن مع صاحب العمل${lastLoc?' · آخر تحديث '+V3.ago(lastLoc.at):''}</p><button class="btn btn-o" onclick="V3.track(false)">ايقاف المشاركة</button>`:
+                '<p style="font-size:.85rem;color:var(--t2);margin-bottom:8px">'+(NATIVE?'يرى صاحب العمل موقعك حتى والتطبيق مغلق، ويبقى تنبيه ثابت في هاتفك يذكّرك بذلك.':'يرى صاحب العمل موقعك ما دام التطبيق مفتوحاً على هذا الجهاز.')+' تستطيع ايقافها متى شئت.</p><button class="btn btn-p" onclick="V3.track(true)"><i class="fas fa-location-arrow"></i> بدء مشاركة موقعي</button>'))+
+            (mine.length?card('طلباتي للتوصيل',mine.map(i=>V3.destRow(i)).join('')):'')+
+            (adm?card('<i class="fas fa-users"></i> العاملون في الميدان',live.length?`<div id="fMap" style="height:300px;border-radius:10px;margin-bottom:8px;background:var(--bg)"></div>`+live.map(l=>`<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid var(--b);border-radius:10px;padding:10px;margin-top:8px">
+                <div><b>${esc(l.name)}</b><div style="font-size:.8rem;color:${Date.now()-l.at<5*6e4?'var(--ok)':'var(--t2)'}">${V3.ago(l.at)} · دقة ${l.acc} م</div></div><a class="btn btn-o" style="font-size:.8rem" target="_blank" href="${V3.mapUrl(l)}"><i class="fas fa-map"></i> على الخريطة</a></div>`).join(''):'<p style="color:var(--t2);font-size:.85rem">لا يشارك احد موقعه الآن. يبدأ كل عامل المشاركة من جهازه.</p>')+
+                card('<i class="fas fa-route"></i> طلبات لها موقع ولم تُسلَّم',dest.map(i=>V3.destRow(i)).join('')||'<p style="color:var(--t2);font-size:.85rem">لا يوجد</p>'):'');
+        if(adm&&live.length)V3.map('fMap',[...live.map(l=>({...l,t:l.name+' · '+V3.ago(l.at),w:1})),...dest.map(i=>({...i.loc,t:i.number+' — '+((customers.find(c=>c.id===i.customerId)||{}).name||'')}))]);
+    },
+    destRow(i){const c=customers.find(x=>x.id===i.customerId),u=users.find(x=>x.id===i.to);
+        return`<div style="border:1px solid var(--b);border-radius:10px;padding:10px;margin-top:8px"><b>${esc(i.number)}</b> — ${esc(c?c.name:'')} <small style="color:var(--t2)">${esc(i.status||'')}${u?' · المكلّف: '+esc(u.name):''}</small>
+            <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><a class="btn btn-s" style="font-size:.8rem" target="_blank" href="${V3.dirUrl(i.loc)}"><i class="fas fa-diamond-turn-right"></i> الطريق اليه</a>
+            ${c&&c.phone?`<a class="btn btn-o" style="font-size:.8rem" href="tel:${esc(c.phone)}"><i class="fas fa-phone"></i> اتصال</a>`:''}</div></div>`},
+    // خريطة حية (Leaflet + OpenStreetMap) تُحمَّل عند الحاجة فقط؛ ان تعذّر تحميلها تبقى القائمة والروابط
+    map(id,pts){const go=()=>{const el=document.getElementById(id);if(!el||!window.L)return;el.innerHTML='';const m=L.map(el);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
+            const b=pts.map(p=>{(p.w?L.circleMarker([p.lat,p.lng],{radius:9,color:'#4f46e5',fillOpacity:.8}):L.marker([p.lat,p.lng])).addTo(m).bindTooltip(esc(p.t));return[p.lat,p.lng]});m.fitBounds(b,{maxZoom:15,padding:[30,30]})};
+        if(window.L)return go();if(V3.mapLoading)return;V3.mapLoading=1;
+        const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.append(c);
+        const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=()=>{V3.mapLoading=0;go()};s.onerror=()=>{V3.mapLoading=0;const el=document.getElementById(id);if(el)el.remove()};document.head.append(s)},
+    // طلبات الزبائن الواردة من تطبيق الزبون (مع موقعه)
+    reqRows(){const w=reqs.filter(r=>r.status==='وارد').sort((a,b)=>a.at-b.at);if(!w.length)return'';
+        return`<div class="card" style="border:2px solid var(--warn)"><h3 style="font-size:1rem"><i class="fas fa-inbox"></i> طلبات واردة من تطبيق الزبون (${w.length})</h3>${w.map(r=>{const c=customers.find(x=>x.id===r.cust);
+            return`<div style="border:1px solid var(--b);border-radius:10px;padding:10px;margin-top:8px"><b>${esc(c?c.name:'زبون')}</b> <small style="color:var(--t2)">${V3.ago(r.at)}${c&&c.phone?' · '+esc(c.phone):''}</small>
+            <div style="white-space:pre-wrap;margin:6px 0">${esc(r.text)}</div>${r.addr?`<div style="font-size:.85rem;color:var(--t2)">العنوان: ${esc(r.addr)}</div>`:''}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${r.loc?`<a class="btn btn-o" style="font-size:.8rem" target="_blank" href="${V3.mapUrl(r.loc)}"><i class="fas fa-location-dot"></i> موقعه${r.loc.acc?' (دقة '+r.loc.acc+' م)':''}</a>`:''}
+            <button class="btn btn-s" style="font-size:.8rem" onclick="V3.takeReq('${r.id}')"><i class="fas fa-check"></i> قبول وتسجيله</button>
+            <button class="btn btn-o" style="font-size:.8rem;color:var(--err)" onclick="V3.rejectReq('${r.id}')">اعتذار</button></div></div>`}).join('')}</div>`},
+    takeReq(id){const r=reqs.find(x=>x.id===id),c=customers.find(x=>x.id===r.cust);posReq=id;posLoc=r.loc||null;showPage('pos');
+        document.getElementById('posCustomer').value=r.cust;document.getElementById('posCustomerInput').value=c?c.name:'';
+        const li=document.getElementById('posLocIn');if(li)li.value=r.addr||'';V3.locShow();toast('اضف اصناف الطلب ثم اتممه — الموقع مرفق')},
+    rejectReq(id){const why=prompt('سبب الاعتذار (يصل للزبون):','');if(why===null)return;const r=reqs.find(x=>x.id===id);r.status='معتذر';r.note=why;S('req',reqs);
+        messages.push({id:gid(),at:Date.now(),by:curUser.name,from:'s',cust:r.cust,text:'نعتذر عن طلبك'+(why?': '+why:'')});S('msg',messages);V3.renderOrders()},
+    assign(id,uid){const i=invoices.find(x=>x.id===id);if(uid)i.to=uid;else delete i.to;S('inv',invoices);toast(uid?'كُلِّف '+users.find(u=>u.id===uid).name:'أُلغي التكليف')},
+
+    // ---- المراسلات عبر خادمنا: فريق العمل فيما بينهم، والمتجر مع كل زبون في تطبيق الزبون ----
+    seen(){try{return JSON.parse(localStorage.getItem('msi_seen'))||{}}catch{return {}}},
+    unread(th){const t=V3.seen()[th]||0;return messages.filter(m=>(m.cust||'team')===th&&m.at>t&&(m.from==='c'||m.by!==curUser.name)).length},
+    badge(){const b=document.getElementById('chatBadge');if(!b||!curUser)return;const n=[...new Set(messages.map(m=>m.cust||'team'))].reduce((s,t)=>s+V3.unread(t),0);b.textContent=n;b.style.display=n?'':'none'},
+    renderChat(){
+        const el=document.getElementById('pg-chat');
+        if(!SYNC.on()){const ph=V3.waNum(cfg.phone);
+            el.innerHTML=`<div class="card"><h2 style="font-size:1.1rem;margin-bottom:8px"><i class="fas fa-comments"></i> المراسلات</h2>
+            <p style="line-height:2">متجرك يعمل على هذا الجهاز وحده، فزبائنك يراسلونك ويطلبون منك <b>بالواتساب</b> عبر تطبيق «متاجري»: ارسل لكل زبون رابطه، فيطلب منه مع موقعه ويراسلك، وتصلك طلباته في واتساب.</p>
+            ${ph?customers.filter(c=>c.phone).map(c=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--b);border-radius:10px;padding:10px;margin-top:8px"><span>${esc(c.name)} <small style="color:var(--t2)">${esc(c.phone)}</small></span>
+                <a class="btn btn-s" style="font-size:.8rem;text-decoration:none" target="_blank" href="${V3.waLink(c.phone,'مرحباً '+c.name+'، هذا رابط '+cfg.shop+' في تطبيق «متاجري». افتحه لتطلب منا مع موقعك وتراسلنا مباشرة:\n'+V3.waShopLink())}"><i class="fab fa-whatsapp"></i> ارسال رابط «متاجري»</a></div>`).join('')||'<p style="color:var(--t2)">لا زبائن لهم ارقام بعد.</p>'
+              :'<p style="color:var(--err)">اكتب رقم واتساب متجرك في الاعدادات اولاً، فهو الرقم الذي تصلك عليه طلبات الزبائن.</p>'}
+            <div style="margin-top:14px">${V3.cloudAsk()}</div></div>`;return}
+        const th=chatTh,cu=customers.find(c=>c.id===th),list=messages.filter(m=>(m.cust||'team')===th).sort((a,b)=>a.at-b.at);
+        const ths=['team',...new Set(messages.filter(m=>m.cust).sort((a,b)=>b.at-a.at).map(m=>m.cust))].filter(t=>t==='team'||customers.some(c=>c.id===t));
+        if(cu&&!ths.includes(th))ths.splice(1,0,th);
+        const nm=t=>t==='team'?'فريق العمل':esc((customers.find(c=>c.id===t)||{}).name||'');
+        const hm=t=>new Date(t).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+        el.innerHTML=`<div class="card"><div class="ch"><h2><i class="fas fa-comments"></i> المراسلات</h2>
+            <select onchange="if(this.value){chatTh=this.value;V3.renderChat()}" style="padding:6px;border-radius:8px;border:2px solid var(--b)"><option value="">مراسلة زبون...</option>${customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+            <p style="font-size:.8rem;margin:6px 0">${localStorage.getItem('msi_push')&&(NATIVE||window.Notification&&Notification.permission==='granted')?'<span style="color:var(--ok)"><i class="fas fa-bell"></i> التنبيهات مفعّلة على هذا الجهاز</span>':'<button class="btn btn-o" style="font-size:.8rem" onclick="V3.pushOn()"><i class="fas fa-bell"></i> تفعيل التنبيهات على هذا الجهاز</button> <span style="color:var(--t2)">تصلك الرسائل وطلبات الزبائن والتطبيق مغلق</span>'}</p>
+            <div class="tabs" style="flex-wrap:wrap">${ths.map(t=>{const n=V3.unread(t);return`<button class="tab ${t===th?'active':''}" onclick="chatTh='${t}';V3.renderChat()">${nm(t)}${n?' <b style="color:var(--err)">('+n+')</b>':''}</button>`}).join('')}</div>
+            ${cu?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:.85rem">${cu.portal?'<span style="color:var(--ok)"><i class="fas fa-mobile-screen"></i> للزبون رابط تطبيق</span>':'<span style="color:var(--t2)">لم يُعطَ الزبون رابط تطبيقه بعد</span>'}
+                <button class="btn btn-o" style="font-size:.8rem" onclick="V3.portal('${cu.id}','copy')"><i class="fas fa-link"></i> نسخ رابطه</button>
+                ${cu.phone?`<button class="btn btn-s" style="font-size:.8rem" onclick="V3.portal('${cu.id}','wa')"><i class="fab fa-whatsapp"></i> ارسال الرابط</button>`:''}
+                ${cu.portal?`<button class="btn btn-o" style="font-size:.8rem;color:var(--err)" onclick="V3.portal('${cu.id}','off')">ايقاف الرابط</button>`:''}</div>`:''}
+            <div id="chatBox" style="height:50vh;overflow-y:auto;background:var(--bg);border-radius:10px;padding:10px;margin-top:10px">
+            ${list.map(m=>{const me=m.from!=='c'&&m.by===curUser.name;return`<div style="display:flex;justify-content:${me?'flex-start':'flex-end'};margin:6px 0"><div style="max-width:80%;background:${me?'var(--p)':m.from==='c'?'#fff7ed':'#fff'};color:${me?'#fff':'var(--d)'};border-radius:12px;padding:8px 12px;box-shadow:var(--sh)">
+                <div style="font-size:.7rem;opacity:.75">${esc(m.by)} · ${hm(m.at)}</div><div style="white-space:pre-wrap">${esc(m.text)}</div></div></div>`}).join('')||'<p style="text-align:center;color:var(--t2);padding:30px">لا رسائل بعد</p>'}</div>
+            <div style="display:flex;gap:8px;margin-top:10px"><textarea id="chatIn" rows="2" style="flex:1;padding:10px;border:2px solid var(--b);border-radius:8px;font-family:inherit" placeholder="اكتب رسالة..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();V3.send()}"></textarea>
+            <button class="btn btn-p" onclick="V3.send()"><i class="fas fa-paper-plane"></i></button></div></div>`;
+        const box=document.getElementById('chatBox');box.scrollTop=box.scrollHeight;
+        const sn=V3.seen();sn[th]=Date.now();localStorage.setItem('msi_seen',JSON.stringify(sn));V3.badge();
+    },
+    // ---- التنبيهات والجهاز مغلق: اشتراك هذا الجهاز لدى خادمنا ----
+    async pushOn(quiet){
+        if(NATIVE)return V3.pushNative(quiet);
+        try{if(!('serviceWorker' in navigator)||!('PushManager' in window))throw new Error('هذا المتصفح لا يدعم التنبيهات. على آيفون: اضف التطبيق الى الشاشة الرئيسية اولاً');
+            if(await Notification.requestPermission()!=='granted')throw new Error('لم تُمنح الموافقة على التنبيهات');
+            const reg=await navigator.serviceWorker.ready,key=(await SYNC.api('/vapid',{})).key;
+            const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
+            await SYNC.api('/sub',{sub:sub.toJSON(),dev:devCode()});localStorage.setItem('msi_push','1');if(!quiet){toast('فُعّلت التنبيهات على هذا الجهاز');V3.renderChat()}}
+        catch(e){if(!quiet)toast(e.message,'er')}},
+    // تطبيق الاندرويد: التنبيهات عبر خدمة غوغل (FCM)، والرمز يُسجَّل لدى خادمنا كأي اشتراك
+    async pushNative(quiet){
+        try{const PN=NP('PushNotifications');if((await PN.requestPermissions()).receive!=='granted')throw new Error('لم تُمنح الموافقة على التنبيهات');
+            const token=await new Promise((ok,no)=>{PN.addListener('registration',t=>ok(t.value));PN.addListener('registrationError',e=>no(new Error('تعذر التسجيل في خدمة التنبيهات: '+(e.error||''))));PN.register()});
+            await SYNC.api('/sub',{sub:{fcm:token},dev:devCode()});localStorage.setItem('msi_push','1');if(!quiet){toast('فُعّلت التنبيهات على هذا الجهاز');V3.renderChat()}}
+        catch(e){if(!quiet)toast(e.message,'er')}},
+    send(){const t=document.getElementById('chatIn').value.trim();if(!t)return;
+        messages.push({id:gid(),at:Date.now(),by:curUser.name,from:'s',cust:chatTh==='team'?null:chatTh,text:t.slice(0,1000)});S('msg',messages);V3.renderChat();SYNC.run()},
+    waNum(p){p=String(p||'').replace(/\D/g,'');if(p.startsWith('00'))p=p.slice(2);if(p.startsWith('0'))p='964'+p.slice(1);return p.length>=10?p:''},
+    waShopLink(){return CUST_APP+'#w'+V3.waNum(cfg.phone)+'.'+encodeURIComponent(cfg.shop||'متجر')},
+    // طلب الربط عبر خوادمنا: يُفعَّل لمن يطلبه باشتراك شهري او سنوي
+    cloudAsk(){const ph=String(CONTACT_PHONES[0]).replace(/^0/,'');return`<div style="border:1px dashed var(--p);border-radius:10px;padding:12px;font-size:.85rem;line-height:1.9">
+        <b><i class="fas fa-cloud"></i> ربط كل الاجهزة عبر خوادمنا</b><br>اذا اردت ان ترتبط اجهزة متجرك وعامليك وزبائنك معاً، فتصل الطلبات والرسائل والحسابات الى «متاجري» مباشرة، فاطلبه منا فنفتح لك الوصلة.
+        الربط باشتراك شهري او سنوي، وترخيص الجهاز يبقى دفعة واحدة كاملة مقدماً.<br>
+        <a class="btn btn-s" style="font-size:.8rem;text-decoration:none;margin-top:6px;display:inline-block" target="_blank" href="https://wa.me/964${ph}?text=${encodeURIComponent('السلام عليكم — اريد ربط اجهزة متجري عبر خوادمكم (فاتورة المصفوفة) — المتجر: '+(cfg.shop||'')+' — رمز جهازي: '+devShow())}"><i class="fab fa-whatsapp"></i> اطلب الربط</a></div>`},
+    portal(id,act){const c=customers.find(x=>x.id===id);
+        if(act==='off'){if(!confirm('ايقاف رابط هذا الزبون؟ لن يفتح تطبيقه بيانات المتجر حتى تعطيه رابطاً جديداً'))return;delete c.portal;S('cust',customers);V3.renderChat();return}
+        if(!c.portal){c.portal=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');S('cust',customers);SYNC.run()}
+        const link=CUST_APP+'#'+SYNC.st.token.split('.')[0]+'.'+c.portal;
+        if(act==='copy'){navigator.clipboard.writeText(link);toast('نُسخ رابط تطبيق الزبون')}
+        else window.open(V3.waLink(c.phone,'مرحباً '+c.name+'، هذا رابطك في '+cfg.shop+'. افتحه لتتابع طلباتك وحسابك وتراسلنا مباشرة:\n'+link),'_blank');
+        V3.renderChat()},
+
     // ---- التخزين: اختيار العميل مع الشرح ----
     storageHTML(first){const m=SYNC.st.mode,card=(k,ic,t,pts,on)=>`<div style="border:2px solid ${m===k?'var(--p)':'var(--b)'};border-radius:12px;padding:14px;margin-bottom:12px">
             <h3 style="font-size:1rem;margin-bottom:8px"><i class="fas ${ic}" style="color:var(--p)"></i> ${t}${m===k?' <small style="color:var(--ok)">(اختيارك الحالي)</small>':''}</h3>
             <ul style="margin:0 18px 10px;font-size:.85rem;line-height:1.9;color:var(--t)">${pts.map(p=>'<li>'+p+'</li>').join('')}</ul>${on}</div>`;
         return`<div style="margin-top:16px"><p style="font-size:.9rem;margin-bottom:12px">اين تريد ان تُحفظ بيانات متجرك؟ ${first?'تستطيع تغيير اختيارك لاحقاً من الاعدادات ← التخزين.':''}</p>
-        ${card('local','fa-mobile-screen','على هذا الجهاز فقط',['البيانات تبقى في هذا الجهاز ولا تخرج منه.','يعمل بلا انترنت دائماً، ومجاني.','جهاز واحد فقط: لا يراه جهاز آخر.','<b>اذا تلف الجهاز او مُسحت بيانات المتصفح ضاع كل شيء</b>، الا اذا اخذت نسخة احتياطية بنفسك من «النسخ الاحتياطي».'],
+        ${card('local','fa-mobile-screen','على هذا الجهاز فقط',['البيانات تبقى في هذا الجهاز ولا تخرج منه.','يعمل بلا انترنت دائماً، ولا اشتراك فيه: ترخيص الجهاز يُدفع كاملاً مرة واحدة مقدماً.','جهاز واحد فقط: لا يراه جهاز آخر.','<b>اذا تلف الجهاز او مُسحت بيانات المتصفح ضاع كل شيء</b>، الا اذا اخذت نسخة احتياطية بنفسك من «النسخ الاحتياطي».'],
             m==='local'?'':'<button class="btn btn-o" onclick="V3.setLocal()">اختيار التخزين المحلي</button>')}
-        ${card('cloud','fa-cloud','سحابي: على جهازك وعلى خادم معاً',['نسخة من بياناتك تُحفظ على خادم، فلا تضيع اذا تلف الجهاز.','يعمل من اكثر من جهاز: الكاشير في المحل وصاحب المحل من بيته.','يبقى يعمل بلا انترنت، ثم يرفع التغييرات تلقائياً عند عودة الاتصال.','يحتاج حساباً برقم هاتف وكلمة مرور.','اذا عدّل جهازان السجل نفسه في اللحظة نفسها يُعتمد آخر تعديل.'],
-            !SYNC_URL?'<p style="font-size:.85rem;color:var(--warn)"><i class="fas fa-circle-info"></i> الخدمة السحابية لم تُفعَّل بعد في هذه النسخة.</p>':
+        ${card('cloud','fa-cloud','سحابي: على جهازك وعلى خادم معاً',['نسخة من بياناتك تُحفظ على خادم، فلا تضيع اذا تلف الجهاز.','يعمل من اكثر من جهاز: الكاشير في المحل وصاحب المحل من بيته.','يبقى يعمل بلا انترنت، ثم يرفع التغييرات تلقائياً عند عودة الاتصال.','يحتاج حساباً برقم هاتف وكلمة مرور.','<b>خدمة باشتراك شهري او سنوي</b>، مستقل عن ترخيص الجهاز: تجربتها 30 يوماً من انشاء الحساب.','اذا عدّل جهازان السجل نفسه في اللحظة نفسها يُعتمد آخر تعديل.'],
+            !SYNC_URL?V3.cloudAsk():
             m==='cloud'?`<p style="font-size:.85rem">الحساب: <b>${esc(SYNC.st.phone)}</b> · ${SYNC.statusText()}</p><button class="btn btn-o" onclick="SYNC.run(true)"><i class="fas fa-rotate"></i> مزامنة الآن</button>`:
             `<div class="fr"><div class="fg"><label>رقم الهاتف</label><input id="cPhone" value="${esc(cfg.phone||'')}"></div><div class="fg"><label>كلمة مرور السحابة (6 خانات فاكثر)</label><input type="password" id="cPass"></div></div>
              <button class="btn btn-p" onclick="V3.cloudOn()"><i class="fas fa-cloud-arrow-up"></i> انشاء حساب سحابي ورفع بياناتي</button><div id="cErr" style="color:var(--err);font-size:.85rem;margin-top:6px"></div>`)}</div>`},
@@ -2574,12 +2741,24 @@ const V3={
         try{const r=await SYNC.api('/register',{phone,pass});SYNC.st={mode:'cloud',token:r.token,seq:0,phone:phone.replace(/\D/g,'')};SYNC.queueAll();SYNC.save();
             await SYNC.run();closeM('v3Modal');if(setTab==='storage')renderSettings();toast('فُعِّل التخزين السحابي ورُفعت بياناتك')}
         catch(e){err.textContent=e.message}},
+    async activate(key,err,done){
+        key=String(key).trim();const sub=await keySubject(key);
+        if(!sub){err.textContent='مفتاح غير صحيح';return}
+        if(sub.startsWith('D:')){if(sub!=='D:'+devCode()){err.textContent='هذا المفتاح صادر لجهاز آخر — ارسل رمز هذا الجهاز لتحصل على مفتاحه';return}
+            S('lic',{type:'full',key,date:new Date().toISOString()})}
+        else{if(!SYNC.on()){err.textContent='هذا مفتاح حساب سحابي — اربط الجهاز بالحساب اولاً من تبويب «تجربة / سحابة»';return}
+            try{SYNC.st.licSent=false;await SYNC.api('/license',{key});SYNC.st.licSent=true;SYNC.save()}catch(e){err.textContent=e.message;return}}
+        err.textContent='';toast('تم التفعيل');done()},
+    async trialStart(){const err=document.getElementById('tErr'),phone=document.getElementById('tPhone').value,pass=document.getElementById('tPass').value;
+        err.textContent='جارٍ الاتصال...';
+        try{const r=await SYNC.api('/register',{phone,pass});SYNC.st={mode:'cloud',token:r.token,seq:0,phone:phone.replace(/\D/g,'')};SYNC.lic(r.lic);SYNC.queueAll();SYNC.save();err.textContent='';licenseCheck()}
+        catch(e){err.textContent=e.message}},
     linkDialog(){V3.modal('ربط هذا الجهاز بحساب سحابي',`<p style="font-size:.85rem;margin-bottom:10px">ادخل رقم هاتف المتجر وكلمة مرور السحابة. ستُنزَّل بيانات المتجر الى هذا الجهاز.</p>
         <div class="fg"><label>رقم الهاتف</label><input id="cPhone"></div><div class="fg"><label>كلمة مرور السحابة</label><input type="password" id="cPass"></div>
-        <button class="btn btn-p" onclick="V3.link()"><i class="fas fa-link"></i> ربط وتنزيل</button><div id="cErr" style="color:var(--err);font-size:.85rem;margin-top:6px"></div>`)},
-    async link(){const err=document.getElementById('cErr'),phone=document.getElementById('cPhone').value,pass=document.getElementById('cPass').value;
+        <button class="btn btn-p" onclick="V3.link('cPhone','cPass','cErr')"><i class="fas fa-link"></i> ربط وتنزيل</button><div id="cErr" style="color:var(--err);font-size:.85rem;margin-top:6px"></div>`)},
+    async link(pi,si,ei){const err=document.getElementById(ei),phone=document.getElementById(pi).value,pass=document.getElementById(si).value;
         err.textContent='جارٍ الاتصال...';
-        try{const r=await SYNC.api('/login',{phone,pass});
+        try{SYNC.st.phone=phone.replace(/\D/g,'');const r=await SYNC.api('/login',{phone,pass});
             SYNC.COLLS.forEach(k=>localStorage.removeItem(K[k]));
             SYNC.st={mode:'cloud',token:r.token,seq:0,phone:phone.replace(/\D/g,'')};SYNC.q={};SYNC.save();
             await SYNC.run();location.reload()}
@@ -2588,13 +2767,13 @@ const V3={
 
 // ---------- محرّك المزامنة: يرفع ما تغيّر سجلاً سجلاً ويدمج ما يصل من الاجهزة الاخرى ----------
 const SYNC={
-    COLLS:['cfg','prod','cust','inv','exp','users','sales','emp','att','adv','cnt'],
+    COLLS:['cfg','prod','cust','inv','exp','users','sales','emp','att','adv','msg','loc','req','cnt'],
     st:JSON.parse(localStorage.getItem('msi_sync')||'null')||{mode:null,token:null,seq:0,phone:''},
     q:JSON.parse(localStorage.getItem('msi_q')||'{}'),   // عمليات تنتظر الرفع: المفتاح «مجموعة|معرّف»
     busy:false,err:'',
     save(){localStorage.setItem('msi_sync',JSON.stringify(this.st));localStorage.setItem('msi_q',JSON.stringify(this.q))},
     on(){return this.st.mode==='cloud'&&this.st.token&&SYNC_URL},
-    setMem:{cfg:v=>cfg=v,prod:v=>products=v,cust:v=>customers=v,inv:v=>invoices=v,exp:v=>expenses=v,users:v=>users=v,sales:v=>salesLog=v,emp:v=>employees=v,att:v=>attendance=v,adv:v=>advances=v},
+    setMem:{cfg:v=>cfg=v,prod:v=>products=v,cust:v=>customers=v,inv:v=>invoices=v,exp:v=>expenses=v,users:v=>users=v,sales:v=>salesLog=v,emp:v=>employees=v,att:v=>attendance=v,adv:v=>advances=v,msg:v=>messages=v,loc:v=>locs=v,req:v=>reqs=v},
     // يُستدعى عند كل حفظ: يقارن القديم بالجديد ويسجّل الفرق فقط
     touch(k,oldStr,v){
         if(!this.on()||!this.COLLS.includes(k))return;
@@ -2612,12 +2791,18 @@ const SYNC={
     async api(path,body){
         let r;try{r=await fetch(SYNC_URL+path,{method:'POST',headers:{'content-type':'application/json',...(this.st.token?{authorization:'Bearer '+this.st.token}:{})},body:JSON.stringify(body)})}
         catch{throw new Error('لا يوجد اتصال بالخادم')}
-        const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'خطأ في الخادم');return j},
+        const j=await r.json().catch(()=>({}));if(r.status===402)this.blocked();if(!r.ok)throw new Error(j.error||'خطأ في الخادم');if(j.lic)this.lic(j.lic);return j},
+    // الترخيص في الوضع السحابي يتبع الحساب: الخادم مرجع الفترة التجريبية، والترخيص المدفوع ينتقل الى كل اجهزة المتجر
+    lic(l){const cur=getLic(),dev=cur&&cur.type==='full'&&!cur.phone;   // ترخيص الجهاز المحلي لا يمسّه الخادم
+        if(dev)return;
+        if(l.licensed){if(!cur||cur.type!=='full'||cur.key!==l.key)localStorage.setItem(K.lic,JSON.stringify({type:'full',key:l.key,phone:this.st.phone,date:new Date().toISOString()}));this.st.licSent=true}
+        else{const exp=new Date(l.trialEnds).toISOString();if(!cur||cur.type!=='trial'||cur.expiry!==exp)localStorage.setItem(K.lic,JSON.stringify({type:'trial',date:(cur&&cur.date)||new Date().toISOString(),expiry:exp}))}},
+    blocked(){const cur=getLic();if(cur&&cur.type==='full'&&!cur.phone)return;localStorage.setItem(K.lic,JSON.stringify({type:'trial',date:new Date(0).toISOString(),expiry:new Date(0).toISOString()}));licenseCheck()},
     async run(manual){
         if(!this.on()||this.busy)return;this.busy=true;this.badge();
         try{let more=true;while(more){
             const sent=Object.entries(this.q).slice(0,500);
-            const r=await this.api('/push',{since:this.st.seq,ops:sent.map(e=>e[1])});
+            const r=await this.api('/push',{since:this.st.seq,ops:sent.map(e=>e[1]),dev:devCode()});
             sent.forEach(([key,op])=>{if(this.q[key]===op)delete this.q[key]});   // ما تغيّر اثناء الرفع يبقى للدورة القادمة
             this.apply(r.rows);this.st.seq=r.seq;this.save();more=r.more||Object.keys(this.q).length>0&&sent.length===500}
             this.err='';if(manual)toast('تمت المزامنة')}
@@ -2634,7 +2819,8 @@ const SYNC={
             else{cur=cur||[];rs.forEach(r=>{const i=cur.findIndex(x=>x.id===r.id);if(r.del){if(i>=0)cur.splice(i,1)}else if(i>=0)cur[i]=r.d;else cur.push(r.d)})}
             const after=JSON.stringify(cur);if(after===before)return;
             localStorage.setItem(K[k],after);this.setMem[k](cur);changed=true});
-        if(changed&&curUser){const pg=(document.querySelector('.page.active')||{}).id;if(pg&&pg!=='pg-pos')showPage(pg.slice(3))}
+        if(changed&&curUser){V3.badge();const pg=(document.querySelector('.page.active')||{}).id,inp=document.getElementById('chatIn'),draft=inp&&inp.value;
+            if(pg&&pg!=='pg-pos')showPage(pg.slice(3));const ni=document.getElementById('chatIn');if(ni&&draft)ni.value=draft}
     },
     statusText(){const n=Object.keys(this.q).length;return this.busy?'جارٍ المزامنة...':this.err?'بانتظار الاتصال'+(n?' — '+n+' تغيير لم يُرفع':''):n?n+' تغيير بانتظار الرفع':'كل شيء مرفوع'},
     badge(){const b=document.getElementById('syncBadge');if(!b)return;const n=Object.keys(this.q).length;
@@ -2642,10 +2828,18 @@ const SYNC={
 };
 window.SYNC=SYNC;window.V3=V3;
 
+// ---------- التفعيل ----------
+function activateKey(){V3.activate(document.getElementById('gateKeyInput').value,document.getElementById('gateKeyErr'),()=>{document.getElementById('licenseGate').classList.add('hide');licenseCheck()})}
+function activateFromPage(){V3.activate(document.getElementById('licPageKey').value,document.getElementById('licPageErr'),renderLicense)}
+function startTrial(){gateTab('trial')}
+{const _lic=renderLicense;renderLicense=function(){_lic();const ph=document.getElementById('licPagePhone');
+    if(ph)ph.closest('.fg').outerHTML='<p style="font-size:.9rem;margin-bottom:10px">رمز هذا الجهاز: <b dir="ltr" style="letter-spacing:2px;color:var(--p)">'+devShow()+'</b></p>'}}
+
 // ---------- ربط النسخة الثالثة بالبرنامج الاصلي ----------
 V3.init();
 {const _start=startApp,_show=showPage,_set=renderSettings,_save=saveCfg,_sale=completeSale;
-startApp=function(){_start();V3.apply();
+startApp=function(){_start();V3.apply();V3.badge();if(SYNC.on()&&localStorage.getItem('msi_track'))V3.track(true);if(SYNC.on()&&localStorage.getItem('msi_push')&&(NATIVE||window.Notification&&Notification.permission==='granted'))V3.pushOn(true);
+    if(NATIVE)NP('PushNotifications').addListener('pushNotificationActionPerformed',()=>showPage('chat'));
     if(!SYNC.st.mode)V3.modal('اختر مكان حفظ بياناتك',V3.storageHTML(true));SYNC.run()};
 showPage=function(pg){_show(pg);if(V3.pages[pg])V3.pages[pg]()};
 renderSettings=function(){
@@ -2655,9 +2849,15 @@ renderSettings=function(){
 saveCfg=function(e){const t=document.getElementById('cfgType');if(t)cfg.type=t.value;_save(e);V3.apply()};
 completeSale=function(){const n=invoices.length,t=tpl(),due=document.getElementById('posDue'),tb=document.getElementById('posTable'),dv=due&&due.value,tv=tb&&tb.value.trim();
     _sale();
-    if(invoices.length>n&&t.flow){const i=invoices[invoices.length-1];i.status=t.flow[0];if(dv)i.due=dv;if(tv)i.table=tv;S('inv',invoices);if(tb)tb.value=''}};
+    if(invoices.length>n){const i=invoices[invoices.length-1];
+        if(t.flow){i.status=t.flow[0];if(dv)i.due=dv;if(tv)i.table=tv;if(tb)tb.value=''}
+        if(posLoc){i.loc=posLoc;const c=customers.find(x=>x.id===i.customerId);if(c){c.loc=posLoc;S('cust',customers)}}
+        if(posReq){const r=reqs.find(x=>x.id===posReq);if(r){r.status='مقبول';r.inv=i.number;S('req',reqs)}}
+        S('inv',invoices);posLoc=posReq=null;const li=document.getElementById('posLocIn');if(li)li.value='';V3.locShow()}};
+// اختيار زبون له موقع محفوظ يملأ موقع الطلب
+{const _sel=selectCustomer;selectCustomer=function(id){_sel(id);const c=customers.find(x=>x.id===id);if(c&&c.loc&&!posLoc){posLoc=c.loc;V3.locShow()}}}
 }
-setInterval(()=>SYNC.run(),20000);window.addEventListener('online',()=>SYNC.run());
+setInterval(()=>SYNC.run(),20000);setInterval(()=>{const a=document.querySelector('.page.active');if(a&&a.id==='pg-chat')SYNC.run()},5000);window.addEventListener('online',()=>SYNC.run());
 
 // ========== البدء ==========
 window.addEventListener('DOMContentLoaded',()=>{
