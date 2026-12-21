@@ -1,7 +1,7 @@
 {
   "store": "متجر التطبيقات والالعاب",
   "owner": "اكاديمية المصفوفة للذكاء الاصطناعي",
-  "updated": "2026-12-05",
+  "updated": "2026-12-22",
   "apps": [
     {
       "id": "com.wasit.telecom.wasit_app",
@@ -34,16 +34,16 @@
       "icon": "icons/com.almasfoufaakademy.sharadhaki.png",
       "minAndroidApi": 24,
       "signer": [
-        "d3d1ce4fd04657d571345ba6e1ebf0067ffaa7da9b834f1c994be8a63c744d16"
+        "14a5fb724428de76a25b5c3364a067e48858d7ce1a84d3979f01571c6d25b7fb"
       ],
       "version": {
-        "name": "2.4.0",
-        "code": 7,
-        "date": "2026-10-26",
-        "notes": "",
+        "name": "2.6.1",
+        "code": 10,
+        "date": "2026-12-22",
+        "notes": "جديد: شاشة ترحيب، وزرّ «ملاحظة» للمطوّر، ومؤشّر انتظار، وتنبيه بالتحديثات القادمة. تنبيه: من ثبّت نسخةً قبل هذه يحذفها أوّلًا مرّةً واحدة ثمّ يثبّت هذه، لأنّ ختم التطبيق تغيّر.",
         "file": "/downloads/تطبيقات/شرع_ذكي.apk",
-        "size": 52541319,
-        "sha256": "606d77e1d16398ff2c9804aceaea6a9283670c38b92b801367d91263c094d99e"
+        "size": 51937698,
+        "sha256": "c19688133379f04afde4e742b9a24c63989783bc95bfc777ac0b48835312e3b1"
       },
       "links": [
         {
@@ -56,7 +56,13 @@
           "download": true
         }
       ],
-      "history": []
+      "history": [
+        {
+          "name": "2.4.0",
+          "code": 7,
+          "date": "2026-10-26"
+        }
+      ]
     },
     {
       "id": "com.almasfoufaakademy.fatura",
